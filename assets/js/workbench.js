@@ -1,13 +1,13 @@
 /*
  * 個案工作台：輸入一次 Raw Data，快速產生「問診缺漏補齊」與
- * Admission / Progress / Procedure Note 的 Prompt，不用重複貼資料。
+ * Admission / Progress Note 的 Prompt，不用重複貼資料。
  * Raw Data／科別模式與 Problem/Allergy/Medication List 都存在 case-manager.js
  * 的「目前使用中個案」裡，切換個案時彼此自動隔離。
  * 輸出區塊由 output-panel.js 提供，與各別模塊頁面（form-renderer.js）行為保持一致。
  */
 (function () {
   const DEPT_MODE_LABELS = ["內科", "外科", "多科"];
-  const STEP2_MODULE_KEYS = ["admission", "progress-note", "procedure-note"];
+  const STEP2_MODULE_KEYS = ["admission", "progress-note"];
 
   function debounce(fn, wait) {
     let t;
@@ -68,7 +68,7 @@
 
     app.innerHTML = `
       <h1 class="page-title">🚀 個案工作台</h1>
-      <p class="page-subtitle">貼一次 Raw Data，快速產生「問診缺漏補齊」與 Admission / Progress / Procedure Note 的 Prompt，不用每個模塊重複輸入。</p>
+      <p class="page-subtitle">貼一次 Raw Data，快速產生「問診缺漏補齊」與 Admission / Progress Note 的 Prompt，不用每個模塊重複輸入。</p>
 
       <div class="notice notice--warning">
         ⚠️ 本工具僅在您的瀏覽器內組裝 Prompt 文字，不會將任何內容傳送到本站伺服器或第三方。請自行將產生的 Prompt 貼到您已核准使用的 AI 工具中，所有輸出仍須醫師審閱後才可正式使用。
@@ -91,7 +91,7 @@
 
       <div class="field">
         <label for="wb-dept-mode">科別模式</label>
-        <span class="field-hint">會依各病歷模塊自動換成該模塊自己的用語（例如「多科」在 Progress/Procedure Note 沒有對應選項時，會自動改用「外科」）</span>
+        <span class="field-hint">會依各病歷模塊自動換成該模塊自己的用語（例如「多科」在 Progress Note 沒有對應選項時，會自動改用「外科」）</span>
         <select id="wb-dept-mode">${deptOptionsHtml}</select>
       </div>
 
@@ -109,7 +109,7 @@
           <label for="cs-med">Active Medication List</label>
           <textarea id="cs-med" data-case="medicationList">${escapeHtml(caseState.medicationList)}</textarea>
         </div>
-        <p class="page-subtitle" style="margin-top:-0.5rem;">此區塊會自動存到您這台裝置的瀏覽器，並與 Admission / Progress / Procedure / Discharge 頁面共用讀取與更新。</p>
+        <p class="page-subtitle" style="margin-top:-0.5rem;">此區塊會自動存到您這台裝置的瀏覽器，並與各病歷模塊頁面共用讀取與更新。</p>
       </div>
 
       <p class="page-subtitle">步驟二：選擇要產生的病歷類型（都會套用上面同一份 Raw Data 與科別模式）</p>

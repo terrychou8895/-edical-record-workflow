@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>病歷工作流工具</title>
-<meta name="description" content="Admission → Progress → Procedure → Discharge 病歷工作流：表單化 Prompt 產生器" />
+<meta name="description" content="Admission → Progress → Discharge 病歷工作流：表單化 Prompt 產生器" />
 <link rel="stylesheet" href="./assets/css/style.css" />
 <link rel="manifest" href="./manifest.json" />
 <meta name="theme-color" content="#f7f3ec" media="(prefers-color-scheme: light)" />
@@ -16,7 +16,7 @@
 
 <main>
   <h1 class="page-title">🩺 病歷工作流工具</h1>
-  <p class="page-subtitle">Admission → Daily Progress → Procedure → Discharge 全流程，表單填寫後一鍵組出可直接使用的 Prompt。</p>
+  <p class="page-subtitle">Admission → Daily Progress → Discharge 全流程，表單填寫後一鍵組出可直接使用的 Prompt。</p>
 
   <details class="notice notice--warning">
     <summary>🔒 隱私聲明：資料只留在瀏覽器，不上傳伺服器</summary>
@@ -25,7 +25,7 @@
 
   <a class="cta-banner" href="./workbench.html">
     <p class="cta-banner__title">🚀 個案工作台（推薦入口）</p>
-    <p class="cta-banner__desc">貼一次 Raw Data，快速產生 Admission／Progress／Procedure Note 的 Prompt，不用每個模塊重複輸入。</p>
+    <p class="cta-banner__desc">貼一次 Raw Data，快速產生 Admission／Progress Note 的 Prompt，不用每個模塊重複輸入。</p>
   </a>
 
   <div class="arch-diagram">
@@ -36,7 +36,6 @@
     <div class="arch-row">
       <div class="arch-box arch-box--stage3">Admission Note</div>
       <div class="arch-box arch-box--stage3">Progress Note (SOAP)</div>
-      <div class="arch-box arch-box--stage3">Procedure Note</div>
       <div class="arch-box arch-box--stage3">Discharge Summary</div>
     </div>
     <div class="arch-arrow">↕ 共享 Problem / Allergy / Medication List（瀏覽器本機儲存）</div>
