@@ -34,10 +34,6 @@
     </div>
     <div class="arch-arrow">↓</div>
     <div class="arch-row">
-      <div class="arch-box arch-box--stage2">② 醫學邏輯校對 Agent<br/>CC/HPI一致性・藥物-處置對齊・ICD-10-CM提示</div>
-    </div>
-    <div class="arch-arrow">↓</div>
-    <div class="arch-row">
       <div class="arch-box arch-box--stage3">Admission Note</div>
       <div class="arch-box arch-box--stage3">Progress Note (SOAP)</div>
       <div class="arch-box arch-box--stage3">Procedure Note</div>
@@ -46,15 +42,12 @@
     <div class="arch-arrow">↕ 共享 Problem / Allergy / Medication List（瀏覽器本機儲存）</div>
   </div>
 
-  <p class="page-subtitle">個別模塊（進階）：單一功能，或工作台未涵蓋的 Discharge／SBAR／邏輯校對。</p>
+  <p class="page-subtitle">個別模塊（進階）：單一功能，或工作台未涵蓋的 Procedure／Discharge。</p>
 
   <p class="stage-heading">① 資料抽取 Agent</p>
   <div class="module-grid" id="grid-extract"></div>
 
-  <p class="stage-heading">② 醫學邏輯校對 Agent</p>
-  <div class="module-grid" id="grid-audit"></div>
-
-  <p class="stage-heading">③ 筆記生成 Agent</p>
+  <p class="stage-heading">② 筆記生成 Agent</p>
   <div class="module-grid" id="grid-generate"></div>
 </main>
 
@@ -68,8 +61,7 @@
   document.addEventListener("DOMContentLoaded", () => {
     const groups = {
       "①資料抽取 Agent": document.getElementById("grid-extract"),
-      "②醫學邏輯校對 Agent": document.getElementById("grid-audit"),
-      "③筆記生成 Agent": document.getElementById("grid-generate"),
+      "②筆記生成 Agent": document.getElementById("grid-generate"),
     };
     window.PromptModules.order.forEach((key) => {
       const mod = window.PromptModules.modules[key];

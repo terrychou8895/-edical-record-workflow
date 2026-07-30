@@ -3,7 +3,6 @@
     { key: "home", label: "首頁", href: "/index.html" },
     { key: "workbench", label: "🚀 個案工作台", href: "/workbench.html" },
     { key: "gap-check", label: "問診缺漏補齊", href: "/modules/gap-check.html" },
-    { key: "logic-audit", label: "醫學邏輯校對", href: "/modules/logic-audit.html" },
     { key: "admission", label: "Admission Note", href: "/modules/admission.html" },
     { key: "progress-note", label: "Progress Note", href: "/modules/progress-note.html" },
     { key: "procedure-note", label: "Procedure Note", href: "/modules/procedure-note.html" },

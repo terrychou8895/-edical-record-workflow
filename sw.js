@@ -28,7 +28,6 @@ const PRECACHE_URLS = [
   "./modules/admission.html",
   "./modules/discharge-summary.html",
   "./modules/gap-check.html",
-  "./modules/logic-audit.html",
   "./modules/procedure-note.html",
   "./modules/progress-note.html",
   "./modules/weekly-sbar.html",

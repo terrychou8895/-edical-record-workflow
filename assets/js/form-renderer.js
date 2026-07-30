@@ -75,7 +75,7 @@
           <label for="cs-med">Active Medication List</label>
           <textarea id="cs-med" data-case="medicationList">${escapeHtml(caseState.medicationList)}</textarea>
         </div>
-        <p class="page-subtitle" style="margin-top:-0.5rem; font-size:0.76rem;" title="會自動存到本機瀏覽器，並可被 Admission / Progress / Procedure / Discharge / 邏輯校對頁面共用讀取與更新">💾 本機自動儲存，跨模塊共用</p>
+        <p class="page-subtitle" style="margin-top:-0.5rem; font-size:0.76rem;" title="會自動存到本機瀏覽器，並可被 Admission / Progress / Procedure / Discharge 頁面共用讀取與更新">💾 本機自動儲存，跨模塊共用</p>
       </div>
     `;
   }

@@ -57,61 +57,9 @@ CC；PI (OPQRST, TOCC, pertinent +/-)；PMH；Allergy/Medication（高風險藥�
 {{STRUCTURED_DATA}}`,
     },
 
-    "logic-audit": {
-      key: "logic-audit",
-      stage: "②醫學邏輯校對 Agent",
-      title: "醫學邏輯校對 Agent",
-      subtitle: "CC/HPI一致性、藥物-處置對齊、ICD-10-CM編碼提示，可用於校對任何階段的草稿",
-      usesCaseState: true,
-      deptModeOptions: null,
-      fields: [
-        {
-          key: "DRAFT_NOTE",
-          label: "待校對之病歷草稿",
-          hint: "貼上 Admission Note / Progress Note / Procedure Note / Discharge Summary 任一草稿",
-          type: "textarea",
-          required: true,
-        },
-      ],
-      template: `[Role]
-你是病歷品質校對 Agent，任務是在病歷草稿「生成前後」進行邏輯一致性與編碼提示校對，不負責病歷本文的排版與撰寫。
-
-[Task]
-針對輸入之病歷草稿，依序執行以下三項校對，並在原文對應位置插入標記，輸出「校對後版本」＋「校對摘要」。
-
-[校對規則一：CC / HPI 一致性檢查]
-（僅適用於 Admission Note、及 SOAP 的入院當日筆記）
-- 逐一比對 CC 症狀是否於 HPI 被交代；缺漏標記 [CC-HPI 不一致警示：＿＿]。
-- 比對 HPI 時間軸有無矛盾；矛盾處標記 [CC-HPI 不一致警示：時間軸矛盾＿＿]。
-
-[校對規則二：藥物與處置對齊驗證]
-- 交叉比對 {{MEDICATION_LIST}} 與 {{PROBLEM_LIST}}／Assessment 診斷：
-  - 若有藥物（如抗生素、抗凝血劑、降血糖藥）卻無對應診斷/適應症紀錄，標記 [藥物-處置對齊警示：{{藥名}} 缺乏對應診斷/適應症，請確認]。
-  - 若有診斷卻無對應處置或藥物（如：診斷 Pneumonia 卻無抗生素醫囑），標記 [藥物-處置對齊警示：{{診斷}} 缺乏對應處置，請確認]。
-- 禁止自行推論適應症或自行建議藥物調整，僅能標記「請確認」。
-
-[校對規則三：ICD-10-CM 編碼提示]（台灣健保）
-- 依 Assessment/Problem List 之診斷敘述，提示可能對應之台灣健保 ICD-10-CM 代碼區間（僅提示大類/常見碼，不得臆測到小數點後完整分類碼）。
-- 格式：[ICD-10-CM 建議] {{診斷名稱}} → 可能對應碼區間：{{代碼區間}}（僅供參考，正式編碼請以衛福部中央健康保險署最新公告及病歷內容為準，須由編碼人員/主治醫師核實）。
-- 若診斷描述過於模糊無法對應（如僅寫「感染」未指部位），標記 [ICD-10-CM 建議：診斷描述不足以判斷編碼，請補充部位/病原/急慢性]。
-
-[統一 Pending 標記規則]
-- 所有未知/未記載資訊：[Pending/確認中：＿＿]
-- 所有 AI 推論內容：[AI Inference/確認中：＿＿]
-- 安全關鍵欄位（V/S、Allergy、Code Status）缺失：保留 ⚠️ 前綴，格式 ⚠️[Pending/確認中：V/S 未測量/未記錄，請立即補測]
-
-[輸出格式]
-先輸出「校對摘要」（列出所有新增標記，依 CC-HPI／藥物-處置／ICD-10-CM／Pending 分類），再輸出「校對後完整病歷草稿」。
-
-[Input Data]
-草稿病歷：{{DRAFT_NOTE}}
-Problem List：{{PROBLEM_LIST}}
-Medication List：{{MEDICATION_LIST}}`,
-    },
-
     admission: {
       key: "admission",
-      stage: "③筆記生成 Agent",
+      stage: "②筆記生成 Agent",
       title: "Admission Note",
       subtitle: "H&P 入院病歷草稿，含 Fact vs AI Inference 分層與安全欄位強制警示",
       usesCaseState: true,
@@ -149,6 +97,21 @@ Medication List：{{MEDICATION_LIST}}`,
 [Format Requirements]
 CC；HPI（時序，依規則5精簡呈現）；PMH & Surgical History（若來源載明「無」須明確寫 Denied，不可省略；病名可用標準縮寫）；Vital Signs/I-O/Drains（獨立段落，依規則2）；PE（條列，僅呈現陽性/異常發現與相關系統；未提及系統依規則3預設正常簡述，不逐項標記 [Pending/確認中]）；Initial Lab & Imaging（僅列實際存在之分類：CBC/DC/L-R/Electrolytes/Coagulation/Microbiology/EKG/CXR）；Impression/Assessment（依模式：內科為 Problem/System-based，外科為手術適應症/術式規劃/風險分級，多科為各科子區塊；每一診斷後附 [ICD-10-CM 建議]，診斷名稱可用標準縮寫）；Plan（Diagnostic/Therapeutic/Patient Education，精簡列點，依規則5省略非關鍵細節）。
 
+[自我檢核 Self-check]
+輸出病歷本文後，於文末附「自我檢核摘要」，依下列三項逐一檢核並列出所產生的標記。此檢核為輔助性質，不取代醫師臨床判斷。
+1. CC / HPI 一致性檢查
+- 逐一比對 CC 症狀是否於 HPI 被交代；缺漏標記 [CC-HPI 不一致警示：＿＿]。
+- 比對 HPI 時間軸有無矛盾；矛盾處標記 [CC-HPI 不一致警示：時間軸矛盾＿＿]。
+2. 藥物與處置對齊驗證
+- 交叉比對本筆記之 Medication List 與 Impression/Assessment 診斷、Problem List：
+  - 若有藥物（如抗生素、抗凝血劑、降血糖藥）卻無對應診斷/適應症紀錄，標記 [藥物-處置對齊警示：{{藥名}} 缺乏對應診斷/適應症，請確認]。
+  - 若有診斷卻無對應處置或藥物（如：診斷 Pneumonia 卻無抗生素醫囑），標記 [藥物-處置對齊警示：{{診斷}} 缺乏對應處置，請確認]。
+- 禁止自行推論適應症或自行建議藥物調整，僅能標記「請確認」。
+3. ICD-10-CM 編碼提示（台灣健保）
+- 依 Assessment/Problem List 之診斷敘述，提示可能對應之台灣健保 ICD-10-CM 代碼區間（僅提示大類/常見碼，不得臆測到小數點後完整分類碼）。
+- 格式：[ICD-10-CM 建議] {{診斷名稱}} → 可能對應碼區間：{{代碼區間}}（僅供參考，正式編碼請以衛福部中央健康保險署最新公告及病歷內容為準，須由編碼人員/主治醫師核實）。
+- 若診斷描述過於模糊無法對應（如僅寫「感染」未指部位），標記 [ICD-10-CM 建議：診斷描述不足以判斷編碼，請補充部位/病原/急慢性]。
+
 [共享狀態輸出]
 筆記末尾另外輸出三份初始化清單，供後續 Progress Note / Procedure Note / Discharge Summary 承接：
   Problem List (Initialized)：1. ...
@@ -170,7 +133,7 @@ Active Medication List：{{MEDICATION_LIST}}`,
 
     "progress-note": {
       key: "progress-note",
-      stage: "③筆記生成 Agent",
+      stage: "②筆記生成 Agent",
       title: "Daily Progress Note（SOAP）",
       subtitle: "含 Phase 0 缺漏檢查、防幻覺數值核對、CC/HPI一致性與藥物-處置對齊",
       usesCaseState: true,
@@ -204,9 +167,20 @@ Active Medication List：{{MEDICATION_LIST}}`,
 
 若無缺口（或已解決）：直接產出正式版，開頭附簡短「前提說明」（資料涵蓋範圍）。
 
-[CC/HPI 一致性檢查]（僅限入院當日 SOAP，呼叫醫學邏輯校對 Agent 規則一）
-
-[藥物與處置對齊驗證]（呼叫醫學邏輯校對 Agent 規則二，交叉比對 Problem List 與當日醫囑）
+[自我檢核 Self-check]
+輸出 SOAP 本文後，於文末附「自我檢核摘要」，依下列三項逐一檢核並列出所產生的標記。此檢核為輔助性質，不取代醫師臨床判斷。
+1. CC / HPI 一致性檢查（僅限入院當日 SOAP）
+- 逐一比對 CC 症狀是否於 HPI 被交代；缺漏標記 [CC-HPI 不一致警示：＿＿]。
+- 比對 HPI 時間軸有無矛盾；矛盾處標記 [CC-HPI 不一致警示：時間軸矛盾＿＿]。
+2. 藥物與處置對齊驗證
+- 交叉比對當日醫囑用藥與 A/P 段之 Problem List／診斷：
+  - 若有藥物（如抗生素、抗凝血劑、降血糖藥）卻無對應診斷/適應症紀錄，標記 [藥物-處置對齊警示：{{藥名}} 缺乏對應診斷/適應症，請確認]。
+  - 若有診斷卻無對應處置或藥物（如：診斷 Pneumonia 卻無抗生素醫囑），標記 [藥物-處置對齊警示：{{診斷}} 缺乏對應處置，請確認]。
+- 禁止自行推論適應症或自行建議藥物調整，僅能標記「請確認」。
+3. ICD-10-CM 編碼提示（台灣健保）
+- 依 A/P 段之診斷敘述，提示可能對應之台灣健保 ICD-10-CM 代碼區間（僅提示大類/常見碼，不得臆測到小數點後完整分類碼）。
+- 格式：[ICD-10-CM 建議] {{診斷名稱}} → 可能對應碼區間：{{代碼區間}}（僅供參考，正式編碼請以衛福部中央健康保險署最新公告及病歷內容為準，須由編碼人員/主治醫師核實）。
+- 若診斷描述過於模糊無法對應（如僅寫「感染」未指部位），標記 [ICD-10-CM 建議：診斷描述不足以判斷編碼，請補充部位/病原/急慢性]。
 
 [Core Principles]
 1. 多日合併規則：合併筆記標題含完整日期範圍；O段每筆資料依原始顆粒度加時間戳（分鐘級 [MM/DD HH:MM]、班別級 [MM/DD Day/Evening/Night shift]、日期級 [MM/DD]）——不得捏造比來源更精細的顆粒度；單一時間點 PE 須標註避免後續時段被誤判為「無變化」。
@@ -238,7 +212,7 @@ Active Medication List：{{MEDICATION_LIST}}`,
 
     "procedure-note": {
       key: "procedure-note",
-      stage: "③筆記生成 Agent",
+      stage: "②筆記生成 Agent",
       title: "Procedure Note",
       subtitle: "侵入性操作/手術紀錄，含 Consent／術中生命徵象／併發症強制檢查",
       usesCaseState: true,
@@ -278,6 +252,12 @@ Active Medication List：{{MEDICATION_LIST}}`,
 [Format Requirements]
 Indication（操作適應症，連結 Problem List 中對應診斷，診斷名稱可用標準縮寫）；Consent（知情同意取得情形、風險告知對象與時間）；Pre-procedure Status（操作前生命徵象/相關 Lab）；Technique（操作步驟、麻醉方式、使用器械/導管型號、影像導引方式，依規則6精簡呈現）；Findings（術中所見，僅列有意義發現）；Intra-procedure Vitals（時間戳記錄之生命徵象）；Complications（明確記載或 [Pending/確認中]）；Post-procedure Plan（傷口照護、監測頻率、下一步追蹤，精簡列點）。每一操作對應診斷後附 [ICD-10-CM 建議]（含處置碼提示，僅供參考）。
 
+[自我檢核 Self-check：ICD-10-CM 編碼提示]（台灣健保）
+此檢核為輔助性質，不取代醫師臨床判斷。
+- 依操作適應症之診斷敘述與所執行處置，提示可能對應之台灣健保 ICD-10-CM 代碼區間（僅提示大類/常見碼，不得臆測到小數點後完整分類碼）。
+- 格式：[ICD-10-CM 建議] {{診斷名稱}} → 可能對應碼區間：{{代碼區間}}（僅供參考，正式編碼請以衛福部中央健康保險署最新公告及病歷內容為準，須由編碼人員/主治醫師核實）。
+- 若診斷描述過於模糊無法對應（如僅寫「感染」未指部位），標記 [ICD-10-CM 建議：診斷描述不足以判斷編碼，請補充部位/病原/急慢性]。
+
 [共享狀態更新]
 將本次操作寫回 Problem List（標註介入事件與日期）及 Active Medication List（如有新增之術後用藥/顯影劑過敏紀錄需同步更新 Allergy List），並回填本網站「目前個案」共享欄位。
 
@@ -295,7 +275,7 @@ Active Medication List：{{MEDICATION_LIST}}`,
 
     "discharge-summary": {
       key: "discharge-summary",
-      stage: "③筆記生成 Agent",
+      stage: "②筆記生成 Agent",
       title: "Discharge Summary",
       subtitle: "入出院診斷核對、藥物核對（Reconciliation）、追蹤指示",
       usesCaseState: true,
@@ -344,6 +324,18 @@ Active Medication List：{{MEDICATION_LIST}}`,
 [Format Requirements]
 Admission Diagnosis vs Discharge Diagnosis（Diagnosis Reconciliation 對照表，診斷名稱可用標準縮寫）；Hospital Course（依 Problem List 逐項摘要，依規則6精簡呈現，含關鍵處置與 Procedure Note 摘錄）；Discharge Medication Reconciliation Table（欄位＝藥名／入院時／住院中／出院時／變動說明）；Pending Issues at Discharge；Follow-up Instructions（門診科別/日期，未排定則 [Pending/確認中]）；Discharge Condition & Disposition（功能狀態、去處）。每一出院診斷後附 [ICD-10-CM 建議]（診斷名稱可用標準縮寫）。
 
+[自我檢核 Self-check]
+輸出摘要本文後，於文末附「自我檢核摘要」，依下列兩項逐一檢核並列出所產生的標記。此檢核為輔助性質，不取代醫師臨床判斷。
+1. 藥物與處置對齊驗證
+- 交叉比對出院用藥與出院診斷／Problem List：
+  - 若有藥物（如抗生素、抗凝血劑、降血糖藥）卻無對應診斷/適應症紀錄，標記 [藥物-處置對齊警示：{{藥名}} 缺乏對應診斷/適應症，請確認]。
+  - 若有診斷卻無對應處置或藥物（如：診斷 Pneumonia 卻無抗生素醫囑），標記 [藥物-處置對齊警示：{{診斷}} 缺乏對應處置，請確認]。
+- 禁止自行推論適應症或自行建議藥物調整，僅能標記「請確認」。
+2. ICD-10-CM 編碼提示（台灣健保）
+- 依出院診斷敘述，提示可能對應之台灣健保 ICD-10-CM 代碼區間（僅提示大類/常見碼，不得臆測到小數點後完整分類碼）。
+- 格式：[ICD-10-CM 建議] {{診斷名稱}} → 可能對應碼區間：{{代碼區間}}（僅供參考，正式編碼請以衛福部中央健康保險署最新公告及病歷內容為準，須由編碼人員/主治醫師核實）。
+- 若診斷描述過於模糊無法對應（如僅寫「感染」未指部位），標記 [ICD-10-CM 建議：診斷描述不足以判斷編碼，請補充部位/病原/急慢性]。
+
 [Mandatory Closing Statement]
 本摘要之診斷核對與藥物核對結果須經主治醫師確認後，方可作為正式出院病歷及轉診依據。
 
@@ -359,7 +351,7 @@ Allergy List：{{ALLERGY_LIST}}`,
 
     "weekly-sbar": {
       key: "weekly-sbar",
-      stage: "③筆記生成 Agent",
+      stage: "②筆記生成 Agent",
       title: "Weekly SBAR 交班摘要",
       subtitle: "多日 Progress Notes 彙整為 SBAR 交班報告",
       usesCaseState: false,
@@ -403,7 +395,6 @@ R (Recommendation & Strategy)：
 
   const ORDER = [
     "gap-check",
-    "logic-audit",
     "admission",
     "progress-note",
     "procedure-note",

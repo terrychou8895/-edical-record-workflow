@@ -109,7 +109,7 @@
           <label for="cs-med">Active Medication List</label>
           <textarea id="cs-med" data-case="medicationList">${escapeHtml(caseState.medicationList)}</textarea>
         </div>
-        <p class="page-subtitle" style="margin-top:-0.5rem;">此區塊會自動存到您這台裝置的瀏覽器，並與 Admission / Progress / Procedure / Discharge / 醫學邏輯校對 頁面共用讀取與更新。</p>
+        <p class="page-subtitle" style="margin-top:-0.5rem;">此區塊會自動存到您這台裝置的瀏覽器，並與 Admission / Progress / Procedure / Discharge 頁面共用讀取與更新。</p>
       </div>
 
       <p class="page-subtitle">步驟二：選擇要產生的病歷類型（都會套用上面同一份 Raw Data 與科別模式）</p>
@@ -121,8 +121,7 @@
         <p class="page-subtitle" style="margin:0;">
           <strong>其他模塊：</strong>
           <a href="./modules/discharge-summary.html">Discharge Summary</a>、
-          <a href="./modules/weekly-sbar.html">Weekly SBAR</a>、
-          <a href="./modules/logic-audit.html">醫學邏輯校對 Agent</a>
+          <a href="./modules/weekly-sbar.html">Weekly SBAR</a>
           這幾個模塊輸入結構不同，請在各自頁面操作；Problem/Allergy/Medication List 會自動帶過去。
         </p>
       </div>

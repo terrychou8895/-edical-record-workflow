@@ -18,7 +18,6 @@
   const LEGACY_WORKBENCH_KEY = "draft.workbench.v1";
   const LEGACY_MODULE_KEYS = [
     "gap-check",
-    "logic-audit",
     "admission",
     "progress-note",
     "procedure-note",
@@ -27,7 +26,7 @@
   ];
   // 已移除模塊的舊草稿 key：不遷移（模塊已不存在），但仍要主動清除，
   // 避免病人資料無限期殘留在使用者裝置的 localStorage 中。
-  const REMOVED_MODULE_KEYS = ["raw-to-markdown"];
+  const REMOVED_MODULE_KEYS = ["raw-to-markdown", "logic-audit"];
 
   function generateId() {
     return "case-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7);

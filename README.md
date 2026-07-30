@@ -32,7 +32,7 @@ npx serve .
 1. 貼上 Raw Data，按「產生問診缺漏補齊 Prompt」，複製貼到您的 AI 工具，取得缺漏清單。
 2. 回到工作台，直接在同一個 Raw Data 欄位補上缺漏的資訊（不用開新欄位）。
 3. 選擇科別模式，按需要的病歷類型（Admission／Progress／Procedure Note）一鍵產生 Prompt，皆共用同一份 Raw Data 與「目前個案」共享狀態（Problem/Allergy/Medication List）。
-4. Discharge Summary、Weekly SBAR、醫學邏輯校對這三個模塊輸入結構不同（需要完整住院紀錄、多日筆記、既有草稿），仍在各自頁面操作，但共享狀態會自動帶過去。
+4. Procedure Note、Discharge Summary 這兩個模塊輸入結構不同（需要操作紀錄、完整住院紀錄），仍在各自頁面操作，但共享狀態會自動帶過去。
 
 ## 加到主畫面／離線使用（PWA）
 
