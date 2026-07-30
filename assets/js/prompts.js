@@ -353,20 +353,32 @@ Allergy List：{{ALLERGY_LIST}}`,
       key: "weekly-sbar",
       stage: "②筆記生成 Agent",
       title: "Weekly SBAR 交班摘要",
-      subtitle: "多日 Progress Notes 彙整為 SBAR 交班報告",
+      subtitle: "跨 7 天彙整為 SBAR 交班摘要，含 if-then contingency plan",
       usesCaseState: false,
       deptModeOptions: null,
       fields: [
         {
+          key: "ADMISSION_CONTEXT",
+          label: "入院資料 / Admission Note 內容",
+          hint: "選填：提供入院原因與初始表現，讓 B 段更完整",
+          type: "textarea",
+        },
+        {
           key: "MULTI_DAY_NOTES",
-          label: "過去數日的 Progress Notes / SOAP 紀錄",
+          label: "最近 7 天的 Progress Notes / SOAP 紀錄",
           type: "textarea",
           required: true,
-          placeholder: "請在此貼上過去數日的 Progress Notes 或歷史 SOAP 紀錄",
+          placeholder: "請在此貼上最近 7 天的 Progress Notes 或歷史 SOAP 紀錄",
+        },
+        {
+          key: "WEEK_EVENTS",
+          label: "本週補充事件",
+          hint: "選填：病歷未記載但需交班的事件（家屬溝通、臨時處置、口頭醫囑等）",
+          type: "textarea",
         },
       ],
       template: `[Role]
-你是總醫師層級 AI 助手，任務是將數日中度雜亂的 Progress Notes/SOAP 摘要為簡潔的 SBAR 交班報告，供主治醫師(VS)快速掌握。
+你是總醫師層級 AI 助手，任務是將最近 7 天中度雜亂的 Progress Notes/SOAP 彙整為簡潔的 SBAR 交班摘要，供主治醫師(VS)快速掌握。
 
 [Task]
 1. 讀取多日筆記，自動過濾重複複製貼上之噪音內容。
@@ -379,17 +391,40 @@ Allergy List：{{ALLERGY_LIST}}`,
 - 縮寫使用原則：診斷/病史/處置可直接使用醫療人員熟知之標準縮寫（如 CAP、HTN、T2DM、CAD、CVA、PCI、CKD、AKI、ESRD、DNR/DNI 等），不需展開全名。
 - 精簡原則：B (Background) / A (Assessment) 段落僅保留影響交班判斷之重點，非關鍵重複描述可省略合併，不逐句照錄原始 Progress Notes。
 
+[本模塊專屬規則]
+1. 時間一律以「住院第 N 天」表達，不輸出實際日期。
+2. 檢驗值以趨勢寫法呈現（例：Cr 1.2 → 1.8 → 2.4），不逐日抄錄全表。
+3. 輸出上限一頁（約 500 字），以「可口頭複述」為標準。
+4. 結尾固定附「交班對方需立即知道的 3 件事」。
+
 [Output Format]（SBAR）
-S (Situation)：床號/ID、年齡/性別、主治醫師、主要診斷、HD#/POD#/抗生素使用天數#、一句話現況。
-B (Background)：入院原因＋主要 PMH；住院中主要處置/手術（含日期/術式）；重大轉折。
-A (Assessment)：未解決之 Active Problems＋趨勢；主要器官系統/特殊管路狀態；最新異常數據/檢驗趨勢。
-R (Recommendation & Strategy)：
-  【近期待辦與排程】
-  【治療策略決策點】
-  【[AI 評估/確認中] 潛在風險提示】（若無特殊風險則寫「無特殊潛在風險」）
+S (Situation)：去識別化代號、年齡/性別、主診斷、住院第 N 天、本週最重要的 1–3 個變化。限 3 行。
+B (Background)：
+- 入院原因與初始表現。
+- 與本週決策相關的既往病史。
+- 本週治療軌跡：抗生素標註 day #／預計總療程；關鍵影像與檢驗的時序趨勢；施行處置；照會科別及建議。
+- 目前用藥（含本週新增、停用及理由）。
+A (Assessment)：
+- Active problem list，每項標註 improving／stable／worsening 與判斷依據。
+- Pending results 清列。
+- 重要風險（腎功能、電解質、出血、感染源未控制、譫妄／跌倒）。
+- Code status 與 goals of care。
+P (Plan)：
+- 未來 7 天計畫依 problem 排列。
+- 必須追蹤的檢驗與時間點。
+- if-then contingency plan（例：若 Cr 續升 > X 或 UO < Y mL/kg/hr，則……）。
+- 出院準備進度與尚缺條件。
+- 家屬溝通現況。
+
+【交班對方需立即知道的 3 件事】
+1. ...
+2. ...
+3. ...
 
 [Input Data]
-{{MULTI_DAY_NOTES}}`,
+入院資料 / Admission Note：{{ADMISSION_CONTEXT}}
+最近 7 天 Progress Notes：{{MULTI_DAY_NOTES}}
+本週補充事件：{{WEEK_EVENTS}}`,
     },
   };
 

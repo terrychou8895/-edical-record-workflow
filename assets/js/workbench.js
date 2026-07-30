@@ -29,18 +29,30 @@
 
   function readDraft() {
     const c = window.CaseManager.getActiveCase();
-    return { rawData: c.workbenchRawData || "", deptModeIndex: c.workbenchDeptModeIndex || 0 };
+    return {
+      rawData: c.workbenchRawData || "",
+      deptModeIndex: c.workbenchDeptModeIndex || 0,
+      sbarProgressNotes: c.workbenchSbarProgressNotes || "",
+      sbarWeekEvents: c.workbenchSbarWeekEvents || "",
+    };
   }
 
   function writeDraft(values) {
     window.CaseManager.updateActiveCase({
       workbenchRawData: values.rawData,
       workbenchDeptModeIndex: values.deptModeIndex,
+      workbenchSbarProgressNotes: values.sbarProgressNotes,
+      workbenchSbarWeekEvents: values.sbarWeekEvents,
     });
   }
 
   function clearDraft() {
-    window.CaseManager.updateActiveCase({ workbenchRawData: "", workbenchDeptModeIndex: 0 });
+    window.CaseManager.updateActiveCase({
+      workbenchRawData: "",
+      workbenchDeptModeIndex: 0,
+      workbenchSbarProgressNotes: "",
+      workbenchSbarWeekEvents: "",
+    });
   }
 
   function mapDeptMode(mod, canonicalIndex) {
@@ -117,12 +129,25 @@
         ${step2ButtonsHtml}
       </div>
 
+      <p class="stage-heading">📋 Weekly SBAR 交班摘要</p>
+      <p class="page-subtitle">跨 7 天彙整。上方 Raw Data 會作為入院資料帶入；請另貼上最近 7 天的 Progress Notes。</p>
+      <div class="field">
+        <label for="wb-sbar-progress">最近 7 天的 Progress Notes / SOAP 紀錄 *</label>
+        <textarea id="wb-sbar-progress" placeholder="請貼上最近 7 天的 Progress Notes（可多日連續貼上）">${escapeHtml(draft.sbarProgressNotes || "")}</textarea>
+      </div>
+      <div class="field">
+        <label for="wb-sbar-events">本週補充事件<span class="field-hint">選填：病歷未記載但需交班的事件（家屬溝通、臨時處置、口頭醫囑等）</span></label>
+        <textarea id="wb-sbar-events" placeholder="選填">${escapeHtml(draft.sbarWeekEvents || "")}</textarea>
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn-primary" id="btn-weekly-sbar">產生「Weekly SBAR 交班摘要」Prompt</button>
+      </div>
+
       <div class="card">
         <p class="page-subtitle" style="margin:0;">
           <strong>其他模塊：</strong>
-          <a href="./modules/discharge-summary.html">Discharge Summary</a>、
-          <a href="./modules/weekly-sbar.html">Weekly SBAR</a>
-          這幾個模塊輸入結構不同，請在各自頁面操作；Problem/Allergy/Medication List 會自動帶過去。
+          <a href="./modules/discharge-summary.html">Discharge Summary</a>
+          輸入結構不同，請在該頁面操作；Problem/Allergy/Medication List 會自動帶過去。
         </p>
       </div>
     `;
@@ -132,6 +157,17 @@
 
     const rawDataEl = app.querySelector("#wb-raw-data");
     const deptModeEl = app.querySelector("#wb-dept-mode");
+    const sbarProgressEl = app.querySelector("#wb-sbar-progress");
+    const sbarEventsEl = app.querySelector("#wb-sbar-events");
+
+    function currentDraft() {
+      return {
+        rawData: rawDataEl.value,
+        deptModeIndex: Number(deptModeEl.value),
+        sbarProgressNotes: sbarProgressEl.value,
+        sbarWeekEvents: sbarEventsEl.value,
+      };
+    }
 
     function collectCaseValues() {
       return {
@@ -142,18 +178,11 @@
     }
 
     function computeSignature() {
-      return JSON.stringify({
-        rawData: rawDataEl.value,
-        deptModeIndex: deptModeEl.value,
-        cs: collectCaseValues(),
-      });
+      return JSON.stringify({ draft: currentDraft(), cs: collectCaseValues() });
     }
 
     const persist = debounce(() => {
-      writeDraft({
-        rawData: rawDataEl.value,
-        deptModeIndex: Number(deptModeEl.value),
-      });
+      writeDraft(currentDraft());
       window.CaseState.write(collectCaseValues());
       outputPanel.markStale(computeSignature());
     }, 400);
@@ -177,8 +206,27 @@
       const text = window.PromptAssembler.assemble(mod, values, cs);
       outputPanel.show(mod, text, computeSignature());
 
-      writeDraft({ rawData: rawDataEl.value, deptModeIndex: Number(deptModeEl.value) });
+      writeDraft(currentDraft());
     }
+
+    // Weekly SBAR 的輸入結構與其他模塊不同（三個獨立欄位），故不走 generateFor()。
+    function generateWeeklySbar() {
+      const mod = window.PromptModules.modules["weekly-sbar"];
+      if (!sbarProgressEl.value.trim()) {
+        window.OutputPanel.showToast("請先貼上最近 7 天的 Progress Notes");
+        return;
+      }
+      const values = {
+        ADMISSION_CONTEXT: rawDataEl.value.trim() || "[Pending/確認中：未提供入院資料]",
+        MULTI_DAY_NOTES: sbarProgressEl.value,
+        WEEK_EVENTS: sbarEventsEl.value.trim() || "（無補充事件）",
+      };
+      const text = window.PromptAssembler.assemble(mod, values, null);
+      outputPanel.show(mod, text, computeSignature());
+      writeDraft(currentDraft());
+    }
+
+    app.querySelector("#btn-weekly-sbar").addEventListener("click", generateWeeklySbar);
 
     app.querySelector("#btn-gap-check").addEventListener("click", () => {
       generateFor(window.PromptModules.modules["gap-check"]);
@@ -191,7 +239,7 @@
     });
 
     app.querySelector("#btn-clear-draft").addEventListener("click", () => {
-      if (!window.confirm("確定要清空工作台的 Raw Data 與科別模式嗎？（不會影響下方的共享 Problem/Allergy/Medication List）")) return;
+      if (!window.confirm("確定要清空工作台的 Raw Data、科別模式與 Weekly SBAR 輸入嗎？（不會影響共享 Problem/Allergy/Medication List）")) return;
       clearDraft();
       render();
       window.OutputPanel.showToast("已清空工作台");
