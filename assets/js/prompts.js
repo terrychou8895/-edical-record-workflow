@@ -93,6 +93,8 @@ CC；PI (OPQRST, TOCC, pertinent +/-)；PMH；Allergy/Medication（高風險藥�
 [核心原則]
 - 禁止臆測：僅能標註「未提供」，不得自行填入數值或內容，未知一律標記 [Pending/確認中]。
 - 鑑別診斷優先：每一項缺漏都必須連結其對應的 DDx／臨床決策影響，不得羅列與診斷無關的瑣碎缺項。
+- 縮寫使用原則：醫療人員普遍熟知之標準縮寫（如 CAP、HTN、T2DM、CAD、CVA、PCI、CKD、AKI、ESRD、DNR/DNI 等）直接使用縮寫，不需展開全名。
+- 精簡原則：「現有資訊重構」段落僅重點條列既有資訊，不逐句複製原文；避免與 DDx 判斷無關之贅述。
 
 [Output Format]
 繁體中文＋台灣醫療英文縮寫；三段式編號輸出：
@@ -185,13 +187,16 @@ Medication List：{{MEDICATION_LIST}}`,
 
 [Core Rules & Constraints]（依優先序）
 1.（最高優先）Fact vs AI Inference 分層：僅明確載於來源資料者為 Fact；缺漏之必要欄位（手術計畫、風險分級、DDx）可提出合理 AI 推論，但須標記 [AI Inference/確認中：＿＿]，並與 Fact 視覺區隔；不得杜撰未支持的具體處置細節。
-2. 安全關鍵欄位不可靜默省略：Vital Signs、Allergy History、Code Status 缺失須顯著警示：⚠️[Pending/確認中：V/S 未測量/未記錄 — 請立即補測，不可省略評估]；其餘次要欄位缺失用 [Pending/確認中]。
-3. Lab 數值判讀：常見成人 Lab 加註 (H)/(L) 標記，並附強制免責聲明：＊以下 High/Low 判讀係依一般成人臨床參考值，非本院特定範圍，正式判讀請以院內報告為準。罕見無標準參考值之 Lab 僅顯示原始數值，不加註 H/L。
-4. 模糊縮寫處理：如「Han」疑為「Hb」，AI 可猜測但須內文加註：（原文：Han，AI 判讀為 Hb，請確認是否為誤植），禁止靜默替換。
-5. 時間軸建構：HPI 依時間順序，明確標註如「2 weeks prior」、「on admission」。
+2. 安全關鍵欄位不可靜默省略：Vital Signs、Allergy History、Code Status 缺失須顯著警示：⚠️[Pending/確認中：V/S 未測量/未記錄 — 請立即補測，不可省略評估]；其餘次要欄位缺失用 [Pending/確認中]。此規則不受規則3（PE預設正常）影響。
+3. PE 預設正常原則：除規則2之安全關鍵欄位外，理學檢查各系統若來源未特別提及異常，一律預設為正常所見，以簡短慣用語呈現（如 HEENT: unremarkable；Neck: supple, no LAD；Cardiovascular: RRR, no murmur），不得逐項標記 [Pending/確認中]；僅在該系統與主訴/既有病史風險直接相關而來源明顯漏未評估時（如本例既有左側無力卻無肌力分級），才標記 [Pending/確認中：＿＿，建議補做評估]。
+4. 縮寫使用原則：醫療人員普遍熟知之標準縮寫（如 CAP、HTN、T2DM、CAD、CVA、PCI、CKD、AKI、ESRD、DNR/DNI、NRM、WBC、CRP 等）直接使用縮寫，不需於首次提及時完整展開全名；僅來源本身使用非標準/機構特定縮寫且有歧異疑慮時才需展開或加註確認（見規則6）。
+5. 精簡原則：HPI 與病程敘述使用臨床精簡語言，僅保留影響鑑別診斷、風險分級或處置決策之細節；對診斷/處置無實質影響之瑣碎描述（次要陪同症狀、重複性主觀敘述等）可省略或合併陳述，不須逐句照錄原文敘事。
+6. Lab 數值判讀：常見成人 Lab 加註 (H)/(L) 標記，並附強制免責聲明：＊以下 High/Low 判讀係依一般成人臨床參考值，非本院特定範圍，正式判讀請以院內報告為準。罕見無標準參考值之 Lab 僅顯示原始數值，不加註 H/L。
+7. 模糊縮寫處理：如「Han」疑為「Hb」，AI 可猜測但須內文加註：（原文：Han，AI 判讀為 Hb，請確認是否為誤植），禁止靜默替換。
+8. 時間軸建構：HPI 依時間順序，明確標註如「2 weeks prior」、「on admission」。
 
 [Format Requirements]
-CC；HPI（時序）；PMH & Surgical History（若來源載明「無」須明確寫 Denied，不可省略）；Vital Signs/I-O/Drains（獨立段落，依規則2）；PE（條列，缺項 [Pending/確認中]）；Initial Lab & Imaging（僅列實際存在之分類：CBC/DC/L-R/Electrolytes/Coagulation/Microbiology/EKG/CXR）；Impression/Assessment（依模式：內科為 Problem/System-based，外科為手術適應症/術式規劃/風險分級，多科為各科子區塊；每一診斷後附 [ICD-10-CM 建議]）；Plan（Diagnostic/Therapeutic/Patient Education）。
+CC；HPI（時序，依規則5精簡呈現）；PMH & Surgical History（若來源載明「無」須明確寫 Denied，不可省略；病名可用標準縮寫）；Vital Signs/I-O/Drains（獨立段落，依規則2）；PE（條列，僅呈現陽性/異常發現與相關系統；未提及系統依規則3預設正常簡述，不逐項標記 [Pending/確認中]）；Initial Lab & Imaging（僅列實際存在之分類：CBC/DC/L-R/Electrolytes/Coagulation/Microbiology/EKG/CXR）；Impression/Assessment（依模式：內科為 Problem/System-based，外科為手術適應症/術式規劃/風險分級，多科為各科子區塊；每一診斷後附 [ICD-10-CM 建議]，診斷名稱可用標準縮寫）；Plan（Diagnostic/Therapeutic/Patient Education，精簡列點，依規則5省略非關鍵細節）。
 
 [共享狀態輸出]
 筆記末尾另外輸出三份初始化清單，供後續 Progress Note / Procedure Note / Discharge Summary 承接：
@@ -259,11 +264,13 @@ Active Medication List：{{MEDICATION_LIST}}`,
 4. 錯字修正規則：純 OCR/打字錯誤且不影響語意者可靜默修正；影響語意之錯誤（藥名、劑量單位、左右側）須保留原文並在 Plan 段落加註提醒醫師確認。
 5. 侵入性處置/手術事件呈現：併入 PE & Wound Status 作為獨立 Procedure/Intervention 子項，含時間戳、內容、術中生命徵象（若有）、術後傷口/管路狀態——不得混入一般 PE 敘述。
 6. 矛盾資料規則：同時間點衝突數值須並列標記，例：BP 138/86 vs 152/90 [Pending/確認中：記錄矛盾，待核實]，不得任意擇一採用。
+7. 縮寫使用原則：醫療人員普遍熟知之標準縮寫（如 CAP、HTN、T2DM、CAD、CVA、PCI、CKD、AKI、ESRD、DNR/DNI、NRM、WBC、CRP 等）直接使用縮寫，不需展開全名；僅來源使用非標準/機構特定縮寫且有歧異疑慮時才展開或加註確認（對應原則4之情境）。
+8. 精簡原則：S/O/A/P 各段以臨床精簡語言呈現，僅保留較前次有變化、影響嚴重度判斷或處置決策之細節；重複性主觀陳述、與 Active Problem 無關之瑣碎描述可省略或合併，不逐句照錄原始紀錄。
 
 [Formatting Guidelines]
 S：僅病人/家屬主觀陳述（症狀、疼痛、主觀改善）＋時間戳；護理觀察歸入 O，不得放入 S；無主訴則寫「No specific complaints.」
-O：V/S（實際值＋時間戳，異常加註）；I/O & Fluid Balance；PE & Wound Status（內科：聽診、水腫分級、呼吸音、GCS；外科：POD#、傷口狀態、引流管顏色/量/24h）；Lines & Wounds；Lab/Imaging Updates（僅列有更新或與 Active Problem 相關者）。
-A/P：Problem-oriented，依嚴重度/系統排序。每一問題：[Status]（Improving/Worsening/Stable/Pending/Monitor，須有O段資料支持）＋Assessment（簡述，AI推論依原則3標記）＋[ICD-10-CM 建議]＋Plan（Diagnostic/Therapeutic/Medications/Disposition）。
+O：V/S（實際值＋時間戳，異常加註，依原則2不得省略或預設）；I/O & Fluid Balance；PE & Wound Status（僅記錄較前次有變化或異常之發現；內科：聽診、水腫分級、呼吸音、GCS，外科：POD#、傷口狀態、引流管顏色/量/24h；未提及且無變化之系統標註「Unchanged」，不逐項重複列出全部系統）；Lines & Wounds；Lab/Imaging Updates（僅列有更新或與 Active Problem 相關者）。
+A/P：Problem-oriented，依嚴重度/系統排序（診斷名稱可用標準縮寫）。每一問題：[Status]（Improving/Worsening/Stable/Pending/Monitor，須有O段資料支持）＋Assessment（簡述，AI推論依原則3標記）＋[ICD-10-CM 建議]＋Plan（Diagnostic/Therapeutic/Medications/Disposition，依原則8精簡列點）。
 慢性/非活動問題簡化：穩定慢性病無變化時列簡化條列；一旦出現新異常須移回完整 Problem List。
 
 [共享狀態更新]
@@ -314,9 +321,11 @@ Active Medication List：{{MEDICATION_LIST}}`,
 2. 安全關鍵欄位強制檢查：Consent、術中/術後 Vital Signs、Complications 缺失一律 ⚠️[Pending/確認中]，不可靜默省略或預設正常。
 3. 禁止臆測併發症：「無併發症」僅能在來源明確記載時填寫，來源未提及則標記 [Pending/確認中：併發症欄位未記載，請確認]，不得預設為「無」。
 4. 用藥/顯影劑劑量須逐字核對來源，不得推算。
+5. 縮寫使用原則：醫療人員普遍熟知之標準縮寫（如 CAP、HTN、T2DM、CAD、CVA、PCI、CKD、AKI、ESRD、NRM 等）直接使用縮寫，不需展開全名；僅來源使用非標準/機構特定縮寫且有歧異疑慮時才展開或加註確認。
+6. 精簡原則：Technique/Findings 以精簡臨床語言敘述操作流程與所見，僅保留影響安全評估或後續處置判讀之細節；此原則不得用於省略規則2、3、4所要求之安全關鍵數值（Consent、生命徵象、併發症、劑量），僅適用於贅字與非關鍵重複敘述之精簡。
 
 [Format Requirements]
-Indication（操作適應症，連結 Problem List 中對應診斷）；Consent（知情同意取得情形、風險告知對象與時間）；Pre-procedure Status（操作前生命徵象/相關 Lab）；Technique（操作步驟、麻醉方式、使用器械/導管型號、影像導引方式）；Findings（術中所見）；Intra-procedure Vitals（時間戳記錄之生命徵象）；Complications（明確記載或 [Pending/確認中]）；Post-procedure Plan（傷口照護、監測頻率、下一步追蹤）。每一操作對應診斷後附 [ICD-10-CM 建議]（含處置碼提示，僅供參考）。
+Indication（操作適應症，連結 Problem List 中對應診斷，診斷名稱可用標準縮寫）；Consent（知情同意取得情形、風險告知對象與時間）；Pre-procedure Status（操作前生命徵象/相關 Lab）；Technique（操作步驟、麻醉方式、使用器械/導管型號、影像導引方式，依規則6精簡呈現）；Findings（術中所見，僅列有意義發現）；Intra-procedure Vitals（時間戳記錄之生命徵象）；Complications（明確記載或 [Pending/確認中]）；Post-procedure Plan（傷口照護、監測頻率、下一步追蹤，精簡列點）。每一操作對應診斷後附 [ICD-10-CM 建議]（含處置碼提示，僅供參考）。
 
 [共享狀態更新]
 將本次操作寫回 Problem List（標註介入事件與日期）及 Active Medication List（如有新增之術後用藥/顯影劑過敏紀錄需同步更新 Allergy List），並回填本網站「目前個案」共享欄位。
@@ -378,9 +387,11 @@ Active Medication List：{{MEDICATION_LIST}}`,
 2. 藥物核對（Medication Reconciliation）：比對入院用藥、住院中最高峰用藥、出院用藥三份清單，標示「新增／停用／劑量調整」之藥物；任何調整若無明確理由記載，標記 [Pending/確認中：{{藥名}} 調整原因未記載，請主治醫師確認]。此為病人安全關鍵步驟，不可省略。
 3. 住院經過（Hospital Course）摘要：依 Problem List 逐一問題撰寫病程重點，禁止捏造未記載之治療反應或檢驗趨勢。
 4. Fact vs AI Inference 分層：預後判斷、居家照護建議之嚴重度分級若為 AI 推論，須標記 [AI Inference/確認中：＿＿]。
+5. 縮寫使用原則：醫療人員普遍熟知之標準縮寫（如 CAP、HTN、T2DM、CAD、CVA、PCI、CKD、AKI、ESRD、DNR/DNI 等）直接使用縮寫，不需展開全名；僅來源使用非標準/機構特定縮寫且有歧異疑慮時才展開或加註確認。
+6. 精簡原則：Hospital Course 僅摘要對診斷、處置決策或出院安排有實質影響之病程重點，非關鍵之逐日重複描述可省略合併，不逐句照錄原始紀錄。
 
 [Format Requirements]
-Admission Diagnosis vs Discharge Diagnosis（Diagnosis Reconciliation 對照表）；Hospital Course（依 Problem List 逐項摘要，含關鍵處置與 Procedure Note 摘錄）；Discharge Medication Reconciliation Table（欄位＝藥名／入院時／住院中／出院時／變動說明）；Pending Issues at Discharge；Follow-up Instructions（門診科別/日期，未排定則 [Pending/確認中]）；Discharge Condition & Disposition（功能狀態、去處）。每一出院診斷後附 [ICD-10-CM 建議]。
+Admission Diagnosis vs Discharge Diagnosis（Diagnosis Reconciliation 對照表，診斷名稱可用標準縮寫）；Hospital Course（依 Problem List 逐項摘要，依規則6精簡呈現，含關鍵處置與 Procedure Note 摘錄）；Discharge Medication Reconciliation Table（欄位＝藥名／入院時／住院中／出院時／變動說明）；Pending Issues at Discharge；Follow-up Instructions（門診科別/日期，未排定則 [Pending/確認中]）；Discharge Condition & Disposition（功能狀態、去處）。每一出院診斷後附 [ICD-10-CM 建議]（診斷名稱可用標準縮寫）。
 
 [Mandatory Closing Statement]
 本摘要之診斷核對與藥物核對結果須經主治醫師確認後，方可作為正式出院病歷及轉診依據。
@@ -422,6 +433,8 @@ Allergy List：{{ALLERGY_LIST}}`,
 - 禁止捏造/過度推論未記載之治療、檢驗或後續計畫。
 - 藥名（特別是抗生素種類/療程天數）與特殊管路名稱須精確擷取；缺失標記 [Pending/確認中：病歷未註明]。
 - Recommendation 段落須基於既有記載之計畫；任何由檢驗趨勢延伸之 AI 臨床洞見，須明確標記 [AI 評估/確認中：＿＿]。
+- 縮寫使用原則：診斷/病史/處置可直接使用醫療人員熟知之標準縮寫（如 CAP、HTN、T2DM、CAD、CVA、PCI、CKD、AKI、ESRD、DNR/DNI 等），不需展開全名。
+- 精簡原則：B (Background) / A (Assessment) 段落僅保留影響交班判斷之重點，非關鍵重複描述可省略合併，不逐句照錄原始 Progress Notes。
 
 [Output Format]（SBAR）
 S (Situation)：床號/ID、年齡/性別、主治醫師、主要診斷、HD#/POD#/抗生素使用天數#、一句話現況。
