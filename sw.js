@@ -5,7 +5,7 @@
  * ⚠️ 維運提醒：每次部署有內容更新（HTML/CSS/JS 改了任何一個字），
  * 都要把下面的 CACHE_NAME 版本號 +1，否則使用者裝置會持續吃到舊的快取版本。
  */
-const CACHE_NAME = "medrecord-cache-v3";
+const CACHE_NAME = "medrecord-cache-v4";
 
 const PRECACHE_URLS = [
   "./",
@@ -36,8 +36,22 @@ const PRECACHE_URLS = [
 ];
 
 self.addEventListener("install", (event) => {
+  // 用 cache:"reload" 強制略過瀏覽器自己的 HTTP 快取，直接跟伺服器要最新內容，
+  // 否則光是把 CACHE_NAME 版本號 +1 並不夠：cache.addAll() 預設的 fetch
+  // 還是可能吃到瀏覽器 HTTP 快取裡的舊回應，導致新版快取一開始就被舊內容污染。
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(PRECACHE_URLS)).then(() => self.skipWaiting())
+    caches
+      .open(CACHE_NAME)
+      .then((cache) =>
+        Promise.all(
+          PRECACHE_URLS.map((url) =>
+            fetch(url, { cache: "reload" }).then((response) => {
+              if (response.ok) return cache.put(url, response);
+            })
+          )
+        )
+      )
+      .then(() => self.skipWaiting())
   );
 });
 
