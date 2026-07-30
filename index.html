@@ -7,7 +7,8 @@
 <meta name="description" content="Admission → Progress → Procedure → Discharge 病歷工作流：表單化 Prompt 產生器" />
 <link rel="stylesheet" href="./assets/css/style.css" />
 <link rel="manifest" href="./manifest.json" />
-<meta name="theme-color" content="#12161c" />
+<meta name="theme-color" content="#f7f3ec" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#1c1812" media="(prefers-color-scheme: dark)" />
 <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png" />
 </head>
 <body data-page="home">
@@ -17,20 +18,15 @@
   <h1 class="page-title">🩺 病歷工作流工具</h1>
   <p class="page-subtitle">Admission → Daily Progress → Procedure → Discharge 全流程，表單填寫後一鍵組出可直接使用的 Prompt。</p>
 
-  <div class="notice notice--warning">
-    <strong>隱私聲明：</strong>本工具僅在您的瀏覽器內組出 Prompt 文字，<strong>不會將任何病人資料傳送到本網站的伺服器或任何第三方</strong>。請自行將組好的 Prompt 貼到您已核准使用的 AI 工具中生成病歷草稿，所有 AI 產出仍須經醫師審閱簽署後才可正式使用。「目前個案」共享狀態（Problem/Allergy/Medication List）僅存在您目前這台裝置的瀏覽器（localStorage），換裝置或清除瀏覽器資料即會消失，不會跨裝置同步。
-  </div>
+  <details class="notice notice--warning">
+    <summary>🔒 隱私聲明：資料只留在瀏覽器，不上傳伺服器</summary>
+    請自行將組好的 Prompt 貼到已核准的 AI 工具生成草稿，所有輸出仍須醫師審閱簽署。「目前個案」狀態存在本機 localStorage，換裝置或清除瀏覽器資料即消失，不跨裝置同步。
+  </details>
 
   <a class="cta-banner" href="./workbench.html">
     <p class="cta-banner__title">🚀 個案工作台（推薦入口）</p>
-    <p class="cta-banner__desc">只要貼一次 Raw Data，就能快速產生「問診缺漏補齊」與 Admission／Progress／Procedure Note 的 Prompt，不用每個模塊重複輸入資料。</p>
+    <p class="cta-banner__desc">貼一次 Raw Data，快速產生 Admission／Progress／Procedure Note 的 Prompt，不用每個模塊重複輸入。</p>
   </a>
-
-  <div class="card">
-    <p class="page-subtitle" style="margin-bottom:0;">
-      系統架構：原始臨床資料先經過①資料抽取，再由②醫學邏輯校對統一把關（CC/HPI一致性、藥物-處置對齊、ICD-10-CM編碼提示、Pending標記），最後由③對應筆記模塊產出病歷草稿。Problem／Allergy／Medication List 作為共享狀態，從 Admission Note 一路帶到 Discharge Summary。
-    </p>
-  </div>
 
   <div class="arch-diagram">
     <div class="arch-row">
@@ -50,7 +46,7 @@
     <div class="arch-arrow">↕ 共享 Problem / Allergy / Medication List（瀏覽器本機儲存）</div>
   </div>
 
-  <p class="page-subtitle">以下為個別模塊頁面（進階用）：適合只需要單一功能，或個案工作台未涵蓋的模塊（Discharge Summary／Weekly SBAR／醫學邏輯校對）。</p>
+  <p class="page-subtitle">個別模塊（進階）：單一功能，或工作台未涵蓋的 Discharge／SBAR／邏輯校對。</p>
 
   <p class="stage-heading">① 資料抽取 Agent</p>
   <div class="module-grid" id="grid-extract"></div>

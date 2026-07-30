@@ -83,7 +83,7 @@
           <label for="cs-med">Active Medication List</label>
           <textarea id="cs-med" data-case="medicationList">${escapeHtml(caseState.medicationList)}</textarea>
         </div>
-        <p class="page-subtitle" style="margin-top:-0.5rem;">此區塊會自動存到您這台裝置的瀏覽器，並可被 Admission / Progress / Procedure / Discharge / 醫學邏輯校對 頁面共用讀取與更新。</p>
+        <p class="page-subtitle" style="margin-top:-0.5rem; font-size:0.76rem;" title="會自動存到本機瀏覽器，並可被 Admission / Progress / Procedure / Discharge / 邏輯校對頁面共用讀取與更新">💾 本機自動儲存，跨模塊共用</p>
       </div>
     `;
   }
@@ -105,9 +105,10 @@
     app.innerHTML = `
       <h1 class="page-title">${escapeHtml(mod.title)}</h1>
       <p class="page-subtitle">${escapeHtml(mod.subtitle)}</p>
-      <div class="notice notice--warning">
-        ⚠️ 本工具僅在您的瀏覽器內組裝 Prompt 文字，不會將任何內容傳送到本站伺服器或第三方。請自行將產生的 Prompt 貼到您已核准使用的 AI 工具中，所有輸出仍須醫師審閱後才可正式使用。
-      </div>
+      <details class="notice notice--warning">
+        <summary>🔒 隱私聲明：資料只留在瀏覽器</summary>
+        產生的 Prompt 請自行貼到已核准的 AI 工具，輸出仍須醫師審閱後才可正式使用。
+      </details>
       ${deptModeHtml}
       ${caseStateHtml}
       ${fieldsHtml}
