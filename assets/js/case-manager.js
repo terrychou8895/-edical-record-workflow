@@ -1,12 +1,14 @@
 /*
- * 多個案管理：讓「目前個案共享狀態」（Problem/Allergy/Medication List）與
- * 「個案工作台 Raw Data」依個案分開存放，避免顧多床病人時互相污染。
- * 僅存在使用者目前瀏覽器的 localStorage，不會傳送到任何伺服器。
+ * 多個案管理：讓「目前個案共享狀態」（Problem/Allergy/Medication List）、
+ * 「個案工作台 Raw Data」與「各個別模塊頁面自己的輸入草稿」都依個案分開
+ * 存放，避免顧多床病人時互相污染。僅存在使用者目前瀏覽器的 localStorage，
+ * 不會傳送到任何伺服器。
  *
  * 資料結構：
  *   cases.v1        { [caseId]: { id, label, createdAt, updatedAt,
  *                                  problemList, allergyList, medicationList,
- *                                  workbenchRawData, workbenchDeptModeIndex } }
+ *                                  workbenchRawData, workbenchDeptModeIndex,
+ *                                  moduleDrafts: { [moduleKey]: values } } }
  *   activeCaseId.v1  "<目前使用中的 caseId>"
  */
 (function (global) {
@@ -14,6 +16,16 @@
   const ACTIVE_ID_KEY = "activeCaseId.v1";
   const LEGACY_CASE_KEY = "caseState.v1";
   const LEGACY_WORKBENCH_KEY = "draft.workbench.v1";
+  const LEGACY_MODULE_KEYS = [
+    "raw-to-markdown",
+    "gap-check",
+    "logic-audit",
+    "admission",
+    "progress-note",
+    "procedure-note",
+    "discharge-summary",
+    "weekly-sbar",
+  ];
 
   function generateId() {
     return "case-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7);
@@ -44,6 +56,7 @@
       medicationList: "",
       workbenchRawData: "",
       workbenchDeptModeIndex: 0,
+      moduleDrafts: {},
     };
   }
 
@@ -54,7 +67,18 @@
 
       const legacyCaseRaw = window.localStorage.getItem(LEGACY_CASE_KEY);
       const legacyWorkbenchRaw = window.localStorage.getItem(LEGACY_WORKBENCH_KEY);
-      if (!legacyCaseRaw && !legacyWorkbenchRaw) return; // 全新安裝，沒有舊資料可搬
+      const legacyModuleDrafts = {};
+      LEGACY_MODULE_KEYS.forEach((key) => {
+        const raw = window.localStorage.getItem("draft." + key + ".v1");
+        if (!raw) return;
+        try {
+          legacyModuleDrafts[key] = JSON.parse(raw);
+        } catch (err) {
+          // 忽略壞掉的舊草稿，不影響其他資料的遷移
+        }
+      });
+      const hasModuleDrafts = Object.keys(legacyModuleDrafts).length > 0;
+      if (!legacyCaseRaw && !legacyWorkbenchRaw && !hasModuleDrafts) return; // 全新安裝，沒有舊資料可搬
 
       let legacyCase = {};
       try {
@@ -77,6 +101,7 @@
       migrated.workbenchRawData = legacyWorkbench.rawData || "";
       migrated.workbenchDeptModeIndex =
         typeof legacyWorkbench.deptModeIndex === "number" ? legacyWorkbench.deptModeIndex : 0;
+      migrated.moduleDrafts = legacyModuleDrafts;
 
       cases[id] = migrated;
       writeCasesRaw(cases);
@@ -84,6 +109,7 @@
 
       window.localStorage.removeItem(LEGACY_CASE_KEY);
       window.localStorage.removeItem(LEGACY_WORKBENCH_KEY);
+      LEGACY_MODULE_KEYS.forEach((key) => window.localStorage.removeItem("draft." + key + ".v1"));
     } catch (err) {
       // 遷移失敗不應影響網站使用，ensureActiveCase 之後會自動建立新個案。
     }
@@ -144,6 +170,17 @@
     return next;
   }
 
+  function getModuleDraft(moduleKey) {
+    const active = getActiveCase();
+    return (active.moduleDrafts || {})[moduleKey] || {};
+  }
+
+  function setModuleDraft(moduleKey, values) {
+    const active = getActiveCase();
+    const moduleDrafts = Object.assign({}, active.moduleDrafts || {}, { [moduleKey]: values });
+    return updateActiveCase({ moduleDrafts });
+  }
+
   function renameCase(id, label) {
     const cases = readCasesRaw();
     if (!cases[id] || !label || !label.trim()) return null;
@@ -174,6 +211,8 @@
     createCase,
     switchCase,
     updateActiveCase,
+    getModuleDraft,
+    setModuleDraft,
     renameCase,
     deleteCase,
   };

@@ -1,6 +1,7 @@
 /*
  * 通用表單渲染引擎：依 prompts.js 的 schema 動態產生表單、組裝 Prompt、
- * 複製到剪貼簿、自動儲存草稿（localStorage）。所有病人資料只留在瀏覽器內。
+ * 複製到剪貼簿、自動儲存草稿。草稿存在 case-manager.js 的「目前使用中
+ * 個案」裡，切換個案時各模塊頁面的輸入內容會跟著隔離，不會互相殘留。
  * 輸出區塊（複製/AI捷徑/殘留token警示/新鮮度提示）由 output-panel.js 提供。
  */
 (function () {
@@ -12,25 +13,16 @@
     };
   }
 
-  function draftKey(moduleKey) {
-    return "draft." + moduleKey + ".v1";
-  }
-
   function readDraft(moduleKey) {
-    try {
-      const raw = window.localStorage.getItem(draftKey(moduleKey));
-      return raw ? JSON.parse(raw) : {};
-    } catch (err) {
-      return {};
-    }
+    return window.CaseManager.getModuleDraft(moduleKey);
   }
 
   function writeDraft(moduleKey, values) {
-    window.localStorage.setItem(draftKey(moduleKey), JSON.stringify(values));
+    window.CaseManager.setModuleDraft(moduleKey, values);
   }
 
   function clearDraft(moduleKey) {
-    window.localStorage.removeItem(draftKey(moduleKey));
+    window.CaseManager.setModuleDraft(moduleKey, {});
   }
 
   function escapeHtml(str) {

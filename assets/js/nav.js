@@ -27,6 +27,90 @@
     }[c]));
   }
 
+  // ---- 自訂彈窗（取代 window.prompt/confirm/alert，樣式跟頁面一致） ----
+
+  function showConfirmModal({ title, message, confirmLabel, cancelLabel, danger, alertOnly }) {
+    return new Promise((resolve) => {
+      const backdrop = document.createElement("div");
+      backdrop.className = "modal-backdrop";
+      backdrop.innerHTML = `
+        <div class="modal-box" role="dialog" aria-modal="true">
+          <p class="modal-title">${escapeHtml(title)}</p>
+          ${message ? `<p class="modal-message">${escapeHtml(message)}</p>` : ""}
+          <div class="modal-actions">
+            ${alertOnly ? "" : `<button type="button" class="btn-secondary" data-action="cancel">${escapeHtml(cancelLabel || "取消")}</button>`}
+            <button type="button" class="${danger ? "btn-danger" : "btn-primary"}" data-action="confirm">${escapeHtml(confirmLabel || (alertOnly ? "知道了" : "確認"))}</button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(backdrop);
+
+      function finish(result) {
+        document.removeEventListener("keydown", onKeydown);
+        backdrop.remove();
+        resolve(result);
+      }
+
+      function onKeydown(e) {
+        if (e.key === "Escape") finish(false);
+      }
+      document.addEventListener("keydown", onKeydown);
+
+      backdrop.addEventListener("click", (e) => {
+        if (e.target === backdrop) finish(false);
+      });
+
+      backdrop.querySelector('[data-action="confirm"]').addEventListener("click", () => finish(true));
+      const cancelBtn = backdrop.querySelector('[data-action="cancel"]');
+      if (cancelBtn) cancelBtn.addEventListener("click", () => finish(false));
+
+      backdrop.querySelector('[data-action="confirm"]').focus();
+    });
+  }
+
+  function showPromptModal({ title, message, placeholder, confirmLabel, defaultValue }) {
+    return new Promise((resolve) => {
+      const backdrop = document.createElement("div");
+      backdrop.className = "modal-backdrop";
+      backdrop.innerHTML = `
+        <div class="modal-box" role="dialog" aria-modal="true">
+          <p class="modal-title">${escapeHtml(title)}</p>
+          ${message ? `<p class="modal-message">${escapeHtml(message)}</p>` : ""}
+          <input type="text" class="modal-input" placeholder="${escapeHtml(placeholder || "")}" value="${escapeHtml(defaultValue || "")}" />
+          <div class="modal-actions">
+            <button type="button" class="btn-secondary" data-action="cancel">取消</button>
+            <button type="button" class="btn-primary" data-action="confirm">${escapeHtml(confirmLabel || "確認")}</button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(backdrop);
+      const input = backdrop.querySelector(".modal-input");
+
+      function finish(result) {
+        document.removeEventListener("keydown", onKeydown);
+        backdrop.remove();
+        resolve(result);
+      }
+
+      function onKeydown(e) {
+        if (e.key === "Escape") finish(null);
+        if (e.key === "Enter") finish(input.value);
+      }
+      document.addEventListener("keydown", onKeydown);
+
+      backdrop.addEventListener("click", (e) => {
+        if (e.target === backdrop) finish(null);
+      });
+
+      backdrop.querySelector('[data-action="confirm"]').addEventListener("click", () => finish(input.value));
+      backdrop.querySelector('[data-action="cancel"]').addEventListener("click", () => finish(null));
+
+      input.focus();
+    });
+  }
+
+  // ---- 個案切換器 ----
+
   function renderCaseSwitcherHtml() {
     if (!window.CaseManager) return "";
     // 先確保「使用中個案」存在（沒有任何個案時會自動建立一個），
@@ -57,23 +141,36 @@
       window.location.reload();
     });
 
-    addBtn.addEventListener("click", () => {
-      const label = window.prompt("新個案的標籤（例如床號，可留空自動命名）：", "");
+    addBtn.addEventListener("click", async () => {
+      const label = await showPromptModal({
+        title: "新增個案",
+        message: "輸入個案標籤（例如床號），留空則自動命名。",
+        placeholder: "例如：床12",
+        confirmLabel: "新增",
+      });
       if (label === null) return; // 使用者取消
       window.CaseManager.createCase(label);
       window.location.reload();
     });
 
-    deleteBtn.addEventListener("click", () => {
+    deleteBtn.addEventListener("click", async () => {
       const cases = window.CaseManager.listCases();
       if (cases.length <= 1) {
-        window.alert("目前只有一個個案，無法刪除；至少要保留一個個案。");
+        await showConfirmModal({
+          title: "無法刪除",
+          message: "目前只有一個個案，無法刪除；至少要保留一個個案。",
+          alertOnly: true,
+        });
         return;
       }
       const active = window.CaseManager.getActiveCase();
-      if (!window.confirm(`確定要刪除個案「${active.label}」嗎？此動作無法復原，其 Problem/Allergy/Medication List 與工作台 Raw Data 都會一併刪除。`)) {
-        return;
-      }
+      const confirmed = await showConfirmModal({
+        title: "刪除個案",
+        message: `確定要刪除個案「${active.label}」嗎？此動作無法復原，其 Problem/Allergy/Medication List、工作台 Raw Data 與各模塊頁面草稿都會一併刪除。`,
+        confirmLabel: "刪除",
+        danger: true,
+      });
+      if (!confirmed) return;
       window.CaseManager.deleteCase(active.id);
       window.location.reload();
     });
