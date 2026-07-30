@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>病歷工作流工具</title>
+<meta name="description" content="Admission → Progress → Procedure → Discharge 病歷工作流：表單化 Prompt 產生器" />
+<link rel="stylesheet" href="./assets/css/style.css" />
+</head>
+<body data-page="home">
+<header class="site-header" id="site-header"></header>
+
+<main>
+  <h1 class="page-title">🩺 病歷工作流工具</h1>
+  <p class="page-subtitle">Admission → Daily Progress → Procedure → Discharge 全流程，表單填寫後一鍵組出可直接使用的 Prompt。</p>
+
+  <div class="notice notice--warning">
+    <strong>隱私聲明：</strong>本工具僅在您的瀏覽器內組出 Prompt 文字，<strong>不會將任何病人資料傳送到本網站的伺服器或任何第三方</strong>。請自行將組好的 Prompt 貼到您已核准使用的 AI 工具中生成病歷草稿，所有 AI 產出仍須經醫師審閱簽署後才可正式使用。「目前個案」共享狀態（Problem/Allergy/Medication List）僅存在您目前這台裝置的瀏覽器（localStorage），換裝置或清除瀏覽器資料即會消失，不會跨裝置同步。
+  </div>
+
+  <div class="card">
+    <p class="page-subtitle" style="margin-bottom:0;">
+      系統架構：原始臨床資料先經過①資料抽取，再由②醫學邏輯校對統一把關（CC/HPI一致性、藥物-處置對齊、ICD-10-CM編碼提示、Pending標記），最後由③對應筆記模塊產出病歷草稿。Problem／Allergy／Medication List 作為共享狀態，從 Admission Note 一路帶到 Discharge Summary。
+    </p>
+  </div>
+
+  <div class="arch-diagram">
+    <div class="arch-row">
+      <div class="arch-box arch-box--stage1">① 資料抽取 Agent<br/>Raw轉Markdown → 問診缺漏補齊</div>
+    </div>
+    <div class="arch-arrow">↓</div>
+    <div class="arch-row">
+      <div class="arch-box arch-box--stage2">② 醫學邏輯校對 Agent<br/>CC/HPI一致性・藥物-處置對齊・ICD-10-CM提示</div>
+    </div>
+    <div class="arch-arrow">↓</div>
+    <div class="arch-row">
+      <div class="arch-box arch-box--stage3">Admission Note</div>
+      <div class="arch-box arch-box--stage3">Progress Note (SOAP)</div>
+      <div class="arch-box arch-box--stage3">Procedure Note</div>
+      <div class="arch-box arch-box--stage3">Discharge Summary</div>
+    </div>
+    <div class="arch-arrow">↕ 共享 Problem / Allergy / Medication List（瀏覽器本機儲存）</div>
+  </div>
+
+  <p class="stage-heading">① 資料抽取 Agent</p>
+  <div class="module-grid" id="grid-extract"></div>
+
+  <p class="stage-heading">② 醫學邏輯校對 Agent</p>
+  <div class="module-grid" id="grid-audit"></div>
+
+  <p class="stage-heading">③ 筆記生成 Agent</p>
+  <div class="module-grid" id="grid-generate"></div>
+</main>
+
+<footer class="site-footer">病歷工作流工具｜AI 產出僅為草稿，正式病歷須經醫師審閱簽署</footer>
+
+<script src="./assets/js/nav.js"></script>
+<script src="./assets/js/prompts.js"></script>
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const groups = {
+      "①資料抽取 Agent": document.getElementById("grid-extract"),
+      "②醫學邏輯校對 Agent": document.getElementById("grid-audit"),
+      "③筆記生成 Agent": document.getElementById("grid-generate"),
+    };
+    window.PromptModules.order.forEach((key) => {
+      const mod = window.PromptModules.modules[key];
+      const mount = groups[mod.stage];
+      if (!mount) return;
+      const a = document.createElement("a");
+      a.className = "module-card";
+      a.href = "./modules/" + key + ".html";
+      a.innerHTML = `
+        <span class="module-card__tag">${mod.stage}</span>
+        <p class="module-card__title">${mod.title}</p>
+        <p class="module-card__desc">${mod.subtitle}</p>
+      `;
+      mount.appendChild(a);
+    });
+  });
+</script>
+</body>
+</html>
