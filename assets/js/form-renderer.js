@@ -1,22 +1,9 @@
 /*
  * 通用表單渲染引擎：依 prompts.js 的 schema 動態產生表單、組裝 Prompt、
  * 複製到剪貼簿、自動儲存草稿（localStorage）。所有病人資料只留在瀏覽器內。
+ * 輸出區塊（複製/AI捷徑/殘留token警示/新鮮度提示）由 output-panel.js 提供。
  */
 (function () {
-  function showToast(message) {
-    let toast = document.getElementById("toast");
-    if (!toast) {
-      toast = document.createElement("div");
-      toast.id = "toast";
-      toast.className = "toast";
-      document.body.appendChild(toast);
-    }
-    toast.textContent = message;
-    toast.classList.add("is-visible");
-    clearTimeout(showToast._t);
-    showToast._t = setTimeout(() => toast.classList.remove("is-visible"), 2200);
-  }
-
   function debounce(fn, wait) {
     let t;
     return function (...args) {
@@ -128,14 +115,10 @@
         <button type="button" class="btn-primary" id="btn-generate">產生 Prompt</button>
         <button type="button" class="btn-secondary" id="btn-clear">清空本頁草稿</button>
       </div>
-      <div class="field output-box" id="output-wrap" style="display:none;">
-        <label for="output">組裝完成的 Prompt</label>
-        <textarea id="output" readonly></textarea>
-        <div class="btn-row">
-          <button type="button" class="btn-accent" id="btn-copy">複製到剪貼簿</button>
-        </div>
-      </div>
     `;
+
+    const outputPanel = window.OutputPanel.mount(app);
+    window.OutputPanel.attachPasteCleanup(app);
 
     function collectValues() {
       const values = {};
@@ -157,11 +140,16 @@
       };
     }
 
+    function computeSignature() {
+      return JSON.stringify({ v: collectValues(), cs: collectCaseValues() });
+    }
+
     const persist = debounce(() => {
       writeDraft(moduleKey, collectValues());
       if (mod.usesCaseState) {
         window.CaseState.write(collectCaseValues());
       }
+      outputPanel.markStale(computeSignature());
     }, 400);
 
     app.addEventListener("input", persist);
@@ -170,7 +158,7 @@
       const values = collectValues();
       const missing = mod.fields.filter((f) => f.required && !values[f.key].trim());
       if (missing.length) {
-        showToast("請先填寫：" + missing.map((f) => f.label).join("、"));
+        window.OutputPanel.showToast("請先填寫：" + missing.map((f) => f.label).join("、"));
         return;
       }
 
@@ -182,30 +170,14 @@
       const text = window.PromptAssembler.assemble(mod, values, cs);
 
       writeDraft(moduleKey, values);
-      const outputWrap = app.querySelector("#output-wrap");
-      const output = app.querySelector("#output");
-      output.value = text;
-      outputWrap.style.display = "block";
-      outputWrap.scrollIntoView({ behavior: "smooth", block: "start" });
+      outputPanel.show(mod, text, computeSignature());
     });
 
     app.querySelector("#btn-clear").addEventListener("click", () => {
       if (!window.confirm("確定要清空本頁所有已填寫內容嗎？此動作無法復原。")) return;
       clearDraft(moduleKey);
       render(moduleKey);
-      showToast("已清空本頁草稿");
-    });
-
-    app.querySelector("#btn-copy").addEventListener("click", async () => {
-      const output = app.querySelector("#output");
-      try {
-        await navigator.clipboard.writeText(output.value);
-        showToast("已複製到剪貼簿");
-      } catch (err) {
-        output.select();
-        document.execCommand("copy");
-        showToast("已複製到剪貼簿");
-      }
+      window.OutputPanel.showToast("已清空本頁草稿");
     });
   }
 

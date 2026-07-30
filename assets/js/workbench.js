@@ -1,27 +1,13 @@
 /*
  * 個案工作台：輸入一次 Raw Data，快速產生「問診缺漏補齊」與
  * Admission / Progress / Procedure Note 的 Prompt，不用重複貼資料。
- * 沿用 assembler.js 的組裝邏輯與 case-state.js 的共享狀態，
- * 與各別模塊頁面（form-renderer.js）行為保持一致。
+ * Raw Data／科別模式與 Problem/Allergy/Medication List 都存在 case-manager.js
+ * 的「目前使用中個案」裡，切換個案時彼此自動隔離。
+ * 輸出區塊由 output-panel.js 提供，與各別模塊頁面（form-renderer.js）行為保持一致。
  */
 (function () {
-  const DRAFT_KEY = "draft.workbench.v1";
   const DEPT_MODE_LABELS = ["內科", "外科", "多科"];
   const STEP2_MODULE_KEYS = ["admission", "progress-note", "procedure-note"];
-
-  function showToast(message) {
-    let toast = document.getElementById("toast");
-    if (!toast) {
-      toast = document.createElement("div");
-      toast.id = "toast";
-      toast.className = "toast";
-      document.body.appendChild(toast);
-    }
-    toast.textContent = message;
-    toast.classList.add("is-visible");
-    clearTimeout(showToast._t);
-    showToast._t = setTimeout(() => toast.classList.remove("is-visible"), 2200);
-  }
 
   function debounce(fn, wait) {
     let t;
@@ -42,20 +28,19 @@
   }
 
   function readDraft() {
-    try {
-      const raw = window.localStorage.getItem(DRAFT_KEY);
-      return raw ? JSON.parse(raw) : {};
-    } catch (err) {
-      return {};
-    }
+    const c = window.CaseManager.getActiveCase();
+    return { rawData: c.workbenchRawData || "", deptModeIndex: c.workbenchDeptModeIndex || 0 };
   }
 
   function writeDraft(values) {
-    window.localStorage.setItem(DRAFT_KEY, JSON.stringify(values));
+    window.CaseManager.updateActiveCase({
+      workbenchRawData: values.rawData,
+      workbenchDeptModeIndex: values.deptModeIndex,
+    });
   }
 
   function clearDraft() {
-    window.localStorage.removeItem(DRAFT_KEY);
+    window.CaseManager.updateActiveCase({ workbenchRawData: "", workbenchDeptModeIndex: 0 });
   }
 
   function mapDeptMode(mod, canonicalIndex) {
@@ -132,14 +117,6 @@
         ${step2ButtonsHtml}
       </div>
 
-      <div class="field output-box" id="output-wrap" style="display:none;">
-        <label for="output">組裝完成的 Prompt<span class="field-hint" id="output-label"></span></label>
-        <textarea id="output" readonly></textarea>
-        <div class="btn-row">
-          <button type="button" class="btn-accent" id="btn-copy">複製到剪貼簿</button>
-        </div>
-      </div>
-
       <div class="card">
         <p class="page-subtitle" style="margin:0;">
           <strong>其他模塊：</strong>
@@ -152,11 +129,11 @@
       </div>
     `;
 
+    const outputPanel = window.OutputPanel.mount(app);
+    window.OutputPanel.attachPasteCleanup(app);
+
     const rawDataEl = app.querySelector("#wb-raw-data");
     const deptModeEl = app.querySelector("#wb-dept-mode");
-    const outputWrap = app.querySelector("#output-wrap");
-    const outputEl = app.querySelector("#output");
-    const outputLabelEl = app.querySelector("#output-label");
 
     function collectCaseValues() {
       return {
@@ -166,12 +143,21 @@
       };
     }
 
+    function computeSignature() {
+      return JSON.stringify({
+        rawData: rawDataEl.value,
+        deptModeIndex: deptModeEl.value,
+        cs: collectCaseValues(),
+      });
+    }
+
     const persist = debounce(() => {
       writeDraft({
         rawData: rawDataEl.value,
         deptModeIndex: Number(deptModeEl.value),
       });
       window.CaseState.write(collectCaseValues());
+      outputPanel.markStale(computeSignature());
     }, 400);
 
     app.addEventListener("input", persist);
@@ -179,7 +165,7 @@
     function generateFor(mod) {
       const rawData = rawDataEl.value.trim();
       if (!rawData) {
-        showToast("請先貼上 Raw Data");
+        window.OutputPanel.showToast("請先貼上 Raw Data");
         return;
       }
       const fieldKey = mod.fields[0].key;
@@ -191,10 +177,7 @@
       if (cs) window.CaseState.write(cs);
 
       const text = window.PromptAssembler.assemble(mod, values, cs);
-      outputEl.value = text;
-      outputLabelEl.textContent = "（目前顯示：" + mod.title + "）";
-      outputWrap.style.display = "block";
-      outputWrap.scrollIntoView({ behavior: "smooth", block: "start" });
+      outputPanel.show(mod, text, computeSignature());
 
       writeDraft({ rawData: rawDataEl.value, deptModeIndex: Number(deptModeEl.value) });
     }
@@ -213,18 +196,7 @@
       if (!window.confirm("確定要清空工作台的 Raw Data 與科別模式嗎？（不會影響下方的共享 Problem/Allergy/Medication List）")) return;
       clearDraft();
       render();
-      showToast("已清空工作台");
-    });
-
-    app.querySelector("#btn-copy").addEventListener("click", async () => {
-      try {
-        await navigator.clipboard.writeText(outputEl.value);
-        showToast("已複製到剪貼簿");
-      } catch (err) {
-        outputEl.select();
-        document.execCommand("copy");
-        showToast("已複製到剪貼簿");
-      }
+      window.OutputPanel.showToast("已清空工作台");
     });
   }
 

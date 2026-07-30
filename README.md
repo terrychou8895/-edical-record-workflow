@@ -34,17 +34,28 @@ npx serve .
 3. 選擇科別模式，按需要的病歷類型（Admission／Progress／Procedure Note）一鍵產生 Prompt，皆共用同一份 Raw Data 與「目前個案」共享狀態（Problem/Allergy/Medication List）。
 4. Discharge Summary、Weekly SBAR、醫學邏輯校對這三個模塊輸入結構不同（需要完整住院紀錄、多日筆記、既有草稿），仍在各自頁面操作，但共享狀態會自動帶過去。
 
+## 加到主畫面／離線使用（PWA）
+
+本站是可安裝的 PWA：手機瀏覽器選單選「加入主畫面」，之後可像 App 一樣一鍵開啟（預設打開個案工作台）；也註冊了 Service Worker，會把靜態資源快取到裝置上，值班網路不穩時已載入過的頁面仍可開啟。
+
+⚠️ **維運提醒**：每次修改 HTML/CSS/JS 內容並部署後，都要把 `sw.js` 檔案開頭的 `CACHE_NAME` 版本號 +1（例如 `medrecord-cache-v1` → `v2`），否則使用者裝置會持續吃到舊版快取，看不到最新內容。
+
 ## 專案結構
 
 ```
 index.html                  首頁：推薦入口卡片 + 模塊導覽 + 架構圖 + 隱私聲明
 workbench.html               個案工作台：單一 Raw Data 入口，快速產生多種病歷 Prompt
 modules/*.html                8 個個別模塊頁（進階用，極簡骨架，內容由 JS 動態渲染）
+manifest.json                 PWA 安裝設定（圖示、啟動頁、主題色）
+sw.js                          Service Worker：cache-first 離線快取（記得改動內容後要+1版本號）
+assets/icons/*.png             PWA 圖示（192/512/apple-touch-icon）
 assets/css/style.css         共用樣式（響應式）
 assets/js/nav.js             共用導覽列
+assets/js/sw-register.js     註冊 Service Worker
 assets/js/case-state.js      跨模塊共享狀態（Problem/Allergy/Medication List）
 assets/js/prompts.js         8 個模塊的 Prompt 樣板與表單欄位設定（單一事實來源）
-assets/js/assembler.js       共用的 Prompt 組裝邏輯（{{TOKEN}} 取代 + 套用共享狀態）
+assets/js/assembler.js       共用的 Prompt 組裝邏輯（{{TOKEN}} 取代 + 套用共享狀態 + 殘留token檢查 + 貼上清理）
+assets/js/output-panel.js    共用的輸出面板（複製/AI捷徑按鈕/殘留token警示/資料新鮮度提示）
 assets/js/form-renderer.js   個別模塊頁的通用表單渲染引擎
 assets/js/workbench.js       個案工作台頁面邏輯
 ```

@@ -24,5 +24,18 @@
     return text;
   }
 
-  global.PromptAssembler = { assemble };
+  function findLeftoverTokens(text) {
+    const matches = text.match(/\{\{[A-Z_]+\}\}/g) || [];
+    return Array.from(new Set(matches));
+  }
+
+  function sanitizePastedText(text) {
+    return text
+      .split("\n")
+      .map((line) => line.replace(/[ \t]+$/g, ""))
+      .join("\n")
+      .replace(/\n{3,}/g, "\n\n");
+  }
+
+  global.PromptAssembler = { assemble, findLeftoverTokens, sanitizePastedText };
 })(window);

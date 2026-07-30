@@ -1,0 +1,25 @@
+{
+  "name": "病歷工作流工具",
+  "short_name": "病歷工作流",
+  "description": "貼一次 Raw Data，快速產生 Admission/Progress/Procedure/Discharge 病歷 Prompt",
+  "start_url": "./workbench.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#12161c",
+  "theme_color": "#12161c",
+  "lang": "zh-Hant",
+  "icons": [
+    {
+      "src": "./assets/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
