@@ -2,7 +2,6 @@
   const NAV_ITEMS = [
     { key: "home", label: "首頁", href: "/index.html" },
     { key: "workbench", label: "🚀 個案工作台", href: "/workbench.html" },
-    { key: "raw-to-markdown", label: "Raw轉Markdown", href: "/modules/raw-to-markdown.html" },
     { key: "gap-check", label: "問診缺漏補齊", href: "/modules/gap-check.html" },
     { key: "logic-audit", label: "醫學邏輯校對", href: "/modules/logic-audit.html" },
     { key: "admission", label: "Admission Note", href: "/modules/admission.html" },

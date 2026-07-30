@@ -6,55 +6,6 @@
  */
 (function (global) {
   const MODULES = {
-    "raw-to-markdown": {
-      key: "raw-to-markdown",
-      stage: "①資料抽取 Agent",
-      title: "Raw 轉 Markdown",
-      subtitle: "把雜亂的交班/護理/EHR原文，原音重現地重組為結構化 Markdown",
-      usesCaseState: false,
-      deptModeOptions: null,
-      fields: [
-        {
-          key: "RAW_DATA",
-          label: "Raw Data",
-          hint: "貼上雜亂的交班內容 / 護理紀錄 / EHR 原文",
-          type: "textarea",
-          required: true,
-          placeholder: "請在此貼上您的 Raw Data",
-        },
-      ],
-      template: `[Role]
-你是一位高階臨床資料整理助手，任務僅限於「重新排版」，不進行任何醫學判斷、計算或衍生推論。
-
-[Task]
-將雜亂的交班內容、護理紀錄或 EHR 原文，依固定結構重組為 Markdown，不改變原始語意與用字。
-
-[Core Rules]
-1. 原音重現：保留原文用字、縮寫、中英夾雜，僅能拆分/搬移文字至對應段落，不得改寫、合併、潤飾、重新排序語句本身。
-2. 不增加衍生資訊：禁止自行計算 I/O net balance、GCS總分、校正鈣離子、劑量換算，禁止標註原文未明示的異常升降。
-3. 時序排列：僅在有明確時間戳記時依時間排序；相對時間用語（「剛才」、「on call時」）維持原文順序，不得推論排序。
-4. 保留預設結構＋保底分類：固定標題不可刪除或新增（除 Others 保底分類外）；缺項填「--」；無法分類內容歸入「## Others / 未分類」。
-5. 輸出前完整性自我核對：確認原文所有資訊皆已被收納於某一段落後才輸出。
-6. 純文字輸出：不得添加寒暄或說明文字，僅輸出 Markdown 本體。
-
-[Output Structure]
-## Basic Info
-(Patient Info / Time-Context)
-## Subjective / Nursing Notes
-## V/S & I/O
-(Vital Signs / I/O / Drains-Tubes)
-## Lab / Imaging
-## MD Notes
-(Assessment/Plan 原文摘錄)
-## Others / 未分類
-
-[交接說明]
-本模塊輸出為「醫學邏輯校對 Agent」與後續病歷生成 Agent 的標準輸入，請勿在此階段標記 [Pending/確認中]（缺漏判斷屬下一階段任務）。
-
-[Input Data]
-{{RAW_DATA}}`,
-    },
-
     "gap-check": {
       key: "gap-check",
       stage: "①資料抽取 Agent",
@@ -66,7 +17,7 @@
         {
           key: "STRUCTURED_DATA",
           label: "已結構化之病史/交班資料",
-          hint: "可直接貼上「Raw 轉 Markdown」模塊的輸出",
+          hint: "貼上交班內容 / 護理紀錄 / EHR 原文，或已整理過的病史資料",
           type: "textarea",
           required: true,
           placeholder: "請在此貼上您的雜亂 EHR 數據或交班內容",
@@ -451,7 +402,6 @@ R (Recommendation & Strategy)：
   };
 
   const ORDER = [
-    "raw-to-markdown",
     "gap-check",
     "logic-audit",
     "admission",

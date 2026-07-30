@@ -17,7 +17,6 @@
   const LEGACY_CASE_KEY = "caseState.v1";
   const LEGACY_WORKBENCH_KEY = "draft.workbench.v1";
   const LEGACY_MODULE_KEYS = [
-    "raw-to-markdown",
     "gap-check",
     "logic-audit",
     "admission",
@@ -26,6 +25,9 @@
     "discharge-summary",
     "weekly-sbar",
   ];
+  // 已移除模塊的舊草稿 key：不遷移（模塊已不存在），但仍要主動清除，
+  // 避免病人資料無限期殘留在使用者裝置的 localStorage 中。
+  const REMOVED_MODULE_KEYS = ["raw-to-markdown"];
 
   function generateId() {
     return "case-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7);
@@ -112,6 +114,30 @@
       LEGACY_MODULE_KEYS.forEach((key) => window.localStorage.removeItem("draft." + key + ".v1"));
     } catch (err) {
       // 遷移失敗不應影響網站使用，ensureActiveCase 之後會自動建立新個案。
+    }
+  }
+
+  // 清除已移除模塊留下的資料：舊的全域草稿 key，以及已被遷移進個案記錄的草稿。
+  // 每次載入都跑（migrateLegacyIfNeeded 只在首次遷移時執行，無法涵蓋已遷移的裝置）。
+  function purgeRemovedModules() {
+    try {
+      REMOVED_MODULE_KEYS.forEach((key) => window.localStorage.removeItem("draft." + key + ".v1"));
+
+      const cases = readCasesRaw();
+      let changed = false;
+      Object.keys(cases).forEach((caseId) => {
+        const drafts = cases[caseId].moduleDrafts;
+        if (!drafts) return;
+        REMOVED_MODULE_KEYS.forEach((key) => {
+          if (key in drafts) {
+            delete drafts[key];
+            changed = true;
+          }
+        });
+      });
+      if (changed) writeCasesRaw(cases);
+    } catch (err) {
+      // 清理失敗不應影響網站使用。
     }
   }
 
@@ -203,6 +229,7 @@
   }
 
   migrateLegacyIfNeeded();
+  purgeRemovedModules();
 
   global.CaseManager = {
     listCases,
