@@ -1,8 +1,7 @@
 /*
  * 8 個病歷工作流模塊的 Prompt 樣板與表單欄位設定。
  * 這是整個網站的單一事實來源：修改 Prompt 內容只需要改這個檔案。
- * {{TOKEN}} 會在表單頁被實際輸入值取代；PROBLEM_LIST/ALLERGY_LIST/MEDICATION_LIST
- * 這三個 token 來自跨模塊共享狀態（見 case-state.js），不是一般表單欄位。
+ * {{TOKEN}} 會在表單頁被實際輸入值取代。
  */
 (function (global) {
   const MODULES = {
@@ -11,7 +10,6 @@
       stage: "①資料抽取 Agent",
       title: "問診缺漏補齊",
       subtitle: "DDx 導向的病史缺漏分析，含 CC/HPI 邏輯連貫性檢查",
-      usesCaseState: false,
       deptModeOptions: null,
       fields: [
         {
@@ -62,7 +60,6 @@ CC；PI (OPQRST, TOCC, pertinent +/-)；PMH；Allergy/Medication（高風險藥�
       stage: "②筆記生成 Agent",
       title: "Admission Note",
       subtitle: "H&P 入院病歷草稿，含 Fact vs AI Inference 分層與安全欄位強制警示",
-      usesCaseState: true,
       deptModeOptions: ["內科（預設）", "外科", "聯合照會/多科模式"],
       fields: [
         {
@@ -112,23 +109,11 @@ CC；HPI（時序，依規則5精簡呈現）；PMH & Surgical History（若來�
 - 格式：[ICD-10-CM 建議] {{診斷名稱}} → 可能對應碼區間：{{代碼區間}}（僅供參考，正式編碼請以衛福部中央健康保險署最新公告及病歷內容為準，須由編碼人員/主治醫師核實）。
 - 若診斷描述過於模糊無法對應（如僅寫「感染」未指部位），標記 [ICD-10-CM 建議：診斷描述不足以判斷編碼，請補充部位/病原/急慢性]。
 
-[共享狀態輸出]
-筆記末尾另外輸出三份初始化清單，供後續 Progress Note / Procedure Note / Discharge Summary 承接：
-  Problem List (Initialized)：1. ...
-  Allergy List：- ...
-  Active Medication List：- ...
-產出後，請將這三份清單貼回本網站「目前個案」共享欄位保存。
-
 [Mandatory Closing Statement]
 本筆記所有 AI 推論內容、Lab 判讀、科別分類均為草稿建議，正式收案前須經主治醫師審閱確認。
 
 [Input Data]
-{{HIS_DATA}}
-
-[目前個案共享狀態（若已存在）]
-Problem List：{{PROBLEM_LIST}}
-Allergy List：{{ALLERGY_LIST}}
-Active Medication List：{{MEDICATION_LIST}}`,
+{{HIS_DATA}}`,
     },
 
     "progress-note": {
@@ -136,7 +121,6 @@ Active Medication List：{{MEDICATION_LIST}}`,
       stage: "②筆記生成 Agent",
       title: "Daily Progress Note（SOAP）",
       subtitle: "含 Phase 0 缺漏檢查、防幻覺數值核對、CC/HPI一致性與藥物-處置對齊",
-      usesCaseState: true,
       deptModeOptions: ["內科（預設）", "外科"],
       fields: [
         {
@@ -198,16 +182,8 @@ O：V/S（實際值＋時間戳，異常加註，依原則2不得省略或預設
 A/P：Problem-oriented，依嚴重度/系統排序（診斷名稱可用標準縮寫）。每一問題：[Status]（Improving/Worsening/Stable/Pending/Monitor，須有O段資料支持）＋Assessment（簡述，AI推論依原則3標記）＋[ICD-10-CM 建議]＋Plan（Diagnostic/Therapeutic/Medications/Disposition，依原則8精簡列點）。
 慢性/非活動問題簡化：穩定慢性病無變化時列簡化條列；一旦出現新異常須移回完整 Problem List。
 
-[共享狀態更新]
-筆記末尾更新並輸出 Problem List / Active Medication List 異動摘要，請同步更新回本網站「目前個案」共享欄位。
-
 [Input Data]
-{{PROGRESS_DATA}}
-
-[目前個案共享狀態]
-Problem List：{{PROBLEM_LIST}}
-Allergy List：{{ALLERGY_LIST}}
-Active Medication List：{{MEDICATION_LIST}}`,
+{{PROGRESS_DATA}}`,
     },
 
     "procedure-note": {
@@ -215,7 +191,6 @@ Active Medication List：{{MEDICATION_LIST}}`,
       stage: "②筆記生成 Agent",
       title: "Procedure Note",
       subtitle: "侵入性操作/手術紀錄，含 Consent／術中生命徵象／併發症強制檢查",
-      usesCaseState: true,
       deptModeOptions: ["內科床邊處置", "外科手術室操作"],
       fields: [
         {
@@ -258,19 +233,11 @@ Indication（操作適應症，連結 Problem List 中對應診斷，診斷名�
 - 格式：[ICD-10-CM 建議] {{診斷名稱}} → 可能對應碼區間：{{代碼區間}}（僅供參考，正式編碼請以衛福部中央健康保險署最新公告及病歷內容為準，須由編碼人員/主治醫師核實）。
 - 若診斷描述過於模糊無法對應（如僅寫「感染」未指部位），標記 [ICD-10-CM 建議：診斷描述不足以判斷編碼，請補充部位/病原/急慢性]。
 
-[共享狀態更新]
-將本次操作寫回 Problem List（標註介入事件與日期）及 Active Medication List（如有新增之術後用藥/顯影劑過敏紀錄需同步更新 Allergy List），並回填本網站「目前個案」共享欄位。
-
 [Mandatory Closing Statement]
 本筆記為 AI 生成草稿，操作細節與併發症記載須經執行醫師核實後方可正式簽署。
 
 [Input Data]
-{{PROCEDURE_DATA}}
-
-[目前個案共享狀態]
-Problem List：{{PROBLEM_LIST}}
-Allergy List：{{ALLERGY_LIST}}
-Active Medication List：{{MEDICATION_LIST}}`,
+{{PROCEDURE_DATA}}`,
     },
 
     "discharge-summary": {
@@ -278,7 +245,6 @@ Active Medication List：{{MEDICATION_LIST}}`,
       stage: "②筆記生成 Agent",
       title: "Discharge Summary",
       subtitle: "入出院診斷核對、藥物核對（Reconciliation）、追蹤指示",
-      usesCaseState: true,
       deptModeOptions: ["內科（預設）", "外科", "多科"],
       fields: [
         {
@@ -342,11 +308,7 @@ Admission Diagnosis vs Discharge Diagnosis（Diagnosis Reconciliation 對照表�
 [Input Data]
 入院至出院全程紀錄：{{FULL_ADMISSION_RECORD}}
 入院用藥：{{ADMISSION_MED_LIST}}
-出院用藥：{{DISCHARGE_MED_LIST}}
-
-[目前個案共享狀態]
-最終 Problem List：{{PROBLEM_LIST}}
-Allergy List：{{ALLERGY_LIST}}`,
+出院用藥：{{DISCHARGE_MED_LIST}}`,
     },
 
     "weekly-sbar": {
@@ -354,7 +316,6 @@ Allergy List：{{ALLERGY_LIST}}`,
       stage: "②筆記生成 Agent",
       title: "Weekly SBAR 交班摘要",
       subtitle: "跨 7 天彙整為 SBAR 交班摘要，含 if-then contingency plan",
-      usesCaseState: false,
       deptModeOptions: null,
       fields: [
         {

@@ -1,8 +1,8 @@
 /*
  * 個案工作台：輸入一次 Raw Data，快速產生「問診缺漏補齊」與
  * Admission / Progress Note 的 Prompt，不用重複貼資料。
- * Raw Data／科別模式與 Problem/Allergy/Medication List 都存在 case-manager.js
- * 的「目前使用中個案」裡，切換個案時彼此自動隔離。
+ * Raw Data／科別模式／Weekly SBAR 輸入都存在 case-manager.js 的
+ * 「目前使用中個案」裡，切換個案時彼此自動隔離。
  * 輸出區塊由 output-panel.js 提供，與各別模塊頁面（form-renderer.js）行為保持一致。
  */
 (function () {
@@ -66,7 +66,6 @@
     if (!app) return;
 
     const draft = readDraft();
-    const caseState = window.CaseState.read();
     const gapCheckMod = window.PromptModules.modules["gap-check"];
 
     const deptOptionsHtml = DEPT_MODE_LABELS.map(
@@ -107,23 +106,6 @@
         <select id="wb-dept-mode">${deptOptionsHtml}</select>
       </div>
 
-      <div class="case-state-box" id="case-state-box">
-        <p class="case-state-box__title">🔗 目前個案共享狀態（Problem / Allergy / Medication List）</p>
-        <div class="field">
-          <label for="cs-problem">Problem List</label>
-          <textarea id="cs-problem" data-case="problemList">${escapeHtml(caseState.problemList)}</textarea>
-        </div>
-        <div class="field">
-          <label for="cs-allergy">Allergy List</label>
-          <textarea id="cs-allergy" data-case="allergyList">${escapeHtml(caseState.allergyList)}</textarea>
-        </div>
-        <div class="field">
-          <label for="cs-med">Active Medication List</label>
-          <textarea id="cs-med" data-case="medicationList">${escapeHtml(caseState.medicationList)}</textarea>
-        </div>
-        <p class="page-subtitle" style="margin-top:-0.5rem;">此區塊會自動存到您這台裝置的瀏覽器，並與各病歷模塊頁面共用讀取與更新。</p>
-      </div>
-
       <p class="page-subtitle">步驟二：選擇要產生的病歷類型（都會套用上面同一份 Raw Data 與科別模式）</p>
       <div class="btn-row">
         ${step2ButtonsHtml}
@@ -147,7 +129,7 @@
         <p class="page-subtitle" style="margin:0;">
           <strong>其他模塊：</strong>
           <a href="./modules/discharge-summary.html">Discharge Summary</a>
-          輸入結構不同，請在該頁面操作；Problem/Allergy/Medication List 會自動帶過去。
+          輸入結構不同，請在該頁面操作。
         </p>
       </div>
     `;
@@ -169,21 +151,12 @@
       };
     }
 
-    function collectCaseValues() {
-      return {
-        problemList: app.querySelector('[data-case="problemList"]').value,
-        allergyList: app.querySelector('[data-case="allergyList"]').value,
-        medicationList: app.querySelector('[data-case="medicationList"]').value,
-      };
-    }
-
     function computeSignature() {
-      return JSON.stringify({ draft: currentDraft(), cs: collectCaseValues() });
+      return JSON.stringify({ draft: currentDraft() });
     }
 
     const persist = debounce(() => {
       writeDraft(currentDraft());
-      window.CaseState.write(collectCaseValues());
       outputPanel.markStale(computeSignature());
     }, 400);
 
@@ -200,10 +173,7 @@
       if (mod.deptModeOptions) {
         values.DEPT_MODE = mapDeptMode(mod, Number(deptModeEl.value));
       }
-      const cs = mod.usesCaseState ? collectCaseValues() : null;
-      if (cs) window.CaseState.write(cs);
-
-      const text = window.PromptAssembler.assemble(mod, values, cs);
+      const text = window.PromptAssembler.assemble(mod, values);
       outputPanel.show(mod, text, computeSignature());
 
       writeDraft(currentDraft());
@@ -221,7 +191,7 @@
         MULTI_DAY_NOTES: sbarProgressEl.value,
         WEEK_EVENTS: sbarEventsEl.value.trim() || "（無補充事件）",
       };
-      const text = window.PromptAssembler.assemble(mod, values, null);
+      const text = window.PromptAssembler.assemble(mod, values);
       outputPanel.show(mod, text, computeSignature());
       writeDraft(currentDraft());
     }
@@ -239,7 +209,7 @@
     });
 
     app.querySelector("#btn-clear-draft").addEventListener("click", () => {
-      if (!window.confirm("確定要清空工作台的 Raw Data、科別模式與 Weekly SBAR 輸入嗎？（不會影響共享 Problem/Allergy/Medication List）")) return;
+      if (!window.confirm("確定要清空工作台的 Raw Data、科別模式與 Weekly SBAR 輸入嗎？此動作無法復原。")) return;
       clearDraft();
       render();
       window.OutputPanel.showToast("已清空工作台");

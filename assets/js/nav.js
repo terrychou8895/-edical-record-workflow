@@ -164,7 +164,7 @@
       const active = window.CaseManager.getActiveCase();
       const confirmed = await showConfirmModal({
         title: "刪除個案",
-        message: `確定要刪除個案「${active.label}」嗎？此動作無法復原，其 Problem/Allergy/Medication List、工作台 Raw Data 與各模塊頁面草稿都會一併刪除。`,
+        message: `確定要刪除個案「${active.label}」嗎？此動作無法復原，其工作台輸入與各模塊頁面草稿都會一併刪除。`,
         confirmLabel: "刪除",
         danger: true,
       });

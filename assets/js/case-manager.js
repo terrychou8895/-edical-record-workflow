@@ -1,13 +1,12 @@
 /*
- * 多個案管理：讓「目前個案共享狀態」（Problem/Allergy/Medication List）、
- * 「個案工作台 Raw Data」與「各個別模塊頁面自己的輸入草稿」都依個案分開
- * 存放，避免顧多床病人時互相污染。僅存在使用者目前瀏覽器的 localStorage，
- * 不會傳送到任何伺服器。
+ * 多個案管理：讓「個案工作台輸入」與「各個別模塊頁面自己的輸入草稿」
+ * 都依個案分開存放，避免顧多床病人時互相污染。僅存在使用者目前瀏覽器的
+ * localStorage，不會傳送到任何伺服器。
  *
  * 資料結構：
  *   cases.v1        { [caseId]: { id, label, createdAt, updatedAt,
- *                                  problemList, allergyList, medicationList,
  *                                  workbenchRawData, workbenchDeptModeIndex,
+ *                                  workbenchSbarProgressNotes, workbenchSbarWeekEvents,
  *                                  moduleDrafts: { [moduleKey]: values } } }
  *   activeCaseId.v1  "<目前使用中的 caseId>"
  */
@@ -27,6 +26,8 @@
   // 已移除模塊的舊草稿 key：不遷移（模塊已不存在），但仍要主動清除，
   // 避免病人資料無限期殘留在使用者裝置的 localStorage 中。
   const REMOVED_MODULE_KEYS = ["raw-to-markdown", "logic-audit"];
+  // 已廢止的個案欄位（原跨模塊共享清單），載入時一併從既有記錄中清除。
+  const REMOVED_CASE_FIELDS = ["problemList", "allergyList", "medicationList"];
 
   function generateId() {
     return "case-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7);
@@ -52,11 +53,10 @@
       label,
       createdAt: now,
       updatedAt: now,
-      problemList: "",
-      allergyList: "",
-      medicationList: "",
       workbenchRawData: "",
       workbenchDeptModeIndex: 0,
+      workbenchSbarProgressNotes: "",
+      workbenchSbarWeekEvents: "",
       moduleDrafts: {},
     };
   }
@@ -66,7 +66,6 @@
       const cases = readCasesRaw();
       if (Object.keys(cases).length > 0) return; // 已經有個案資料，不需要遷移
 
-      const legacyCaseRaw = window.localStorage.getItem(LEGACY_CASE_KEY);
       const legacyWorkbenchRaw = window.localStorage.getItem(LEGACY_WORKBENCH_KEY);
       const legacyModuleDrafts = {};
       LEGACY_MODULE_KEYS.forEach((key) => {
@@ -79,14 +78,8 @@
         }
       });
       const hasModuleDrafts = Object.keys(legacyModuleDrafts).length > 0;
-      if (!legacyCaseRaw && !legacyWorkbenchRaw && !hasModuleDrafts) return; // 全新安裝，沒有舊資料可搬
+      if (!legacyWorkbenchRaw && !hasModuleDrafts) return; // 全新安裝，沒有舊資料可搬
 
-      let legacyCase = {};
-      try {
-        legacyCase = legacyCaseRaw ? JSON.parse(legacyCaseRaw) : {};
-      } catch (err) {
-        legacyCase = {};
-      }
       let legacyWorkbench = {};
       try {
         legacyWorkbench = legacyWorkbenchRaw ? JSON.parse(legacyWorkbenchRaw) : {};
@@ -96,9 +89,6 @@
 
       const id = generateId();
       const migrated = blankCase(id, "既有個案");
-      migrated.problemList = legacyCase.problemList || "";
-      migrated.allergyList = legacyCase.allergyList || "";
-      migrated.medicationList = legacyCase.medicationList || "";
       migrated.workbenchRawData = legacyWorkbench.rawData || "";
       migrated.workbenchDeptModeIndex =
         typeof legacyWorkbench.deptModeIndex === "number" ? legacyWorkbench.deptModeIndex : 0;
@@ -116,16 +106,27 @@
     }
   }
 
-  // 清除已移除模塊留下的資料：舊的全域草稿 key，以及已被遷移進個案記錄的草稿。
-  // 每次載入都跑（migrateLegacyIfNeeded 只在首次遷移時執行，無法涵蓋已遷移的裝置）。
-  function purgeRemovedModules() {
+  // 清除已移除功能留下的資料：已刪模塊的舊草稿、以及已廢止的共享清單欄位
+  // （Problem/Allergy/Medication List）。每次載入都跑，因為 migrateLegacyIfNeeded
+  // 只在首次遷移時執行，無法涵蓋已經遷移過的裝置。
+  function purgeRemovedData() {
     try {
       REMOVED_MODULE_KEYS.forEach((key) => window.localStorage.removeItem("draft." + key + ".v1"));
+      window.localStorage.removeItem(LEGACY_CASE_KEY);
 
       const cases = readCasesRaw();
       let changed = false;
       Object.keys(cases).forEach((caseId) => {
-        const drafts = cases[caseId].moduleDrafts;
+        const record = cases[caseId];
+
+        REMOVED_CASE_FIELDS.forEach((field) => {
+          if (field in record) {
+            delete record[field];
+            changed = true;
+          }
+        });
+
+        const drafts = record.moduleDrafts;
         if (!drafts) return;
         REMOVED_MODULE_KEYS.forEach((key) => {
           if (key in drafts) {
@@ -228,7 +229,7 @@
   }
 
   migrateLegacyIfNeeded();
-  purgeRemovedModules();
+  purgeRemovedData();
 
   global.CaseManager = {
     listCases,

@@ -59,40 +59,17 @@
     `;
   }
 
-  function buildCaseStateHtml(caseState) {
-    return `
-      <div class="case-state-box" id="case-state-box">
-        <p class="case-state-box__title">🔗 目前個案共享狀態（Problem / Allergy / Medication List）</p>
-        <div class="field">
-          <label for="cs-problem">Problem List</label>
-          <textarea id="cs-problem" data-case="problemList">${escapeHtml(caseState.problemList)}</textarea>
-        </div>
-        <div class="field">
-          <label for="cs-allergy">Allergy List</label>
-          <textarea id="cs-allergy" data-case="allergyList">${escapeHtml(caseState.allergyList)}</textarea>
-        </div>
-        <div class="field">
-          <label for="cs-med">Active Medication List</label>
-          <textarea id="cs-med" data-case="medicationList">${escapeHtml(caseState.medicationList)}</textarea>
-        </div>
-        <p class="page-subtitle" style="margin-top:-0.5rem; font-size:0.76rem;" title="會自動存到本機瀏覽器，並可被 Admission / Progress / Procedure / Discharge 頁面共用讀取與更新">💾 本機自動儲存，跨模塊共用</p>
-      </div>
-    `;
-  }
-
   function render(moduleKey) {
     const mod = window.PromptModules.modules[moduleKey];
     const app = document.getElementById("module-app");
     if (!mod || !app) return;
 
     const draft = readDraft(moduleKey);
-    const caseState = mod.usesCaseState ? window.CaseState.read() : null;
 
     const fieldsHtml = mod.fields.map((f) => buildFieldHtml(f, draft[f.key])).join("");
     const deptModeHtml = mod.deptModeOptions
       ? buildDeptModeHtml(mod.deptModeOptions, draft.DEPT_MODE || mod.deptModeOptions[0])
       : "";
-    const caseStateHtml = mod.usesCaseState ? buildCaseStateHtml(caseState) : "";
 
     app.innerHTML = `
       <h1 class="page-title">${escapeHtml(mod.title)}</h1>
@@ -102,7 +79,6 @@
         產生的 Prompt 請自行貼到已核准的 AI 工具，輸出仍須醫師審閱後才可正式使用。
       </details>
       ${deptModeHtml}
-      ${caseStateHtml}
       ${fieldsHtml}
       <div class="btn-row">
         <button type="button" class="btn-primary" id="btn-generate">產生 Prompt</button>
@@ -124,24 +100,12 @@
       return values;
     }
 
-    function collectCaseValues() {
-      if (!mod.usesCaseState) return null;
-      return {
-        problemList: app.querySelector('[data-case="problemList"]').value,
-        allergyList: app.querySelector('[data-case="allergyList"]').value,
-        medicationList: app.querySelector('[data-case="medicationList"]').value,
-      };
-    }
-
     function computeSignature() {
-      return JSON.stringify({ v: collectValues(), cs: collectCaseValues() });
+      return JSON.stringify({ v: collectValues() });
     }
 
     const persist = debounce(() => {
       writeDraft(moduleKey, collectValues());
-      if (mod.usesCaseState) {
-        window.CaseState.write(collectCaseValues());
-      }
       outputPanel.markStale(computeSignature());
     }, 400);
 
@@ -155,12 +119,7 @@
         return;
       }
 
-      let cs = null;
-      if (mod.usesCaseState) {
-        cs = collectCaseValues();
-        window.CaseState.write(cs);
-      }
-      const text = window.PromptAssembler.assemble(mod, values, cs);
+      const text = window.PromptAssembler.assemble(mod, values);
 
       writeDraft(moduleKey, values);
       outputPanel.show(mod, text, computeSignature());
