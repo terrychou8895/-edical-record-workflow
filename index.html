@@ -18,6 +18,11 @@
     <strong>隱私聲明：</strong>本工具僅在您的瀏覽器內組出 Prompt 文字，<strong>不會將任何病人資料傳送到本網站的伺服器或任何第三方</strong>。請自行將組好的 Prompt 貼到您已核准使用的 AI 工具中生成病歷草稿，所有 AI 產出仍須經醫師審閱簽署後才可正式使用。「目前個案」共享狀態（Problem/Allergy/Medication List）僅存在您目前這台裝置的瀏覽器（localStorage），換裝置或清除瀏覽器資料即會消失，不會跨裝置同步。
   </div>
 
+  <a class="cta-banner" href="./workbench.html">
+    <p class="cta-banner__title">🚀 個案工作台（推薦入口）</p>
+    <p class="cta-banner__desc">只要貼一次 Raw Data，就能快速產生「問診缺漏補齊」與 Admission／Progress／Procedure Note 的 Prompt，不用每個模塊重複輸入資料。</p>
+  </a>
+
   <div class="card">
     <p class="page-subtitle" style="margin-bottom:0;">
       系統架構：原始臨床資料先經過①資料抽取，再由②醫學邏輯校對統一把關（CC/HPI一致性、藥物-處置對齊、ICD-10-CM編碼提示、Pending標記），最後由③對應筆記模塊產出病歷草稿。Problem／Allergy／Medication List 作為共享狀態，從 Admission Note 一路帶到 Discharge Summary。
@@ -41,6 +46,8 @@
     </div>
     <div class="arch-arrow">↕ 共享 Problem / Allergy / Medication List（瀏覽器本機儲存）</div>
   </div>
+
+  <p class="page-subtitle">以下為個別模塊頁面（進階用）：適合只需要單一功能，或個案工作台未涵蓋的模塊（Discharge Summary／Weekly SBAR／醫學邏輯校對）。</p>
 
   <p class="stage-heading">① 資料抽取 Agent</p>
   <div class="module-grid" id="grid-extract"></div>

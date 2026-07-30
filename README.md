@@ -25,19 +25,31 @@ npx serve .
 
 然後瀏覽器開啟 `http://localhost:8000`。
 
+## 建議使用流程：個案工作台
+
+`workbench.html`（首頁「🚀 個案工作台」入口）是建議的主要入口，讓同一個病人只需要貼一次 Raw Data：
+
+1. 貼上 Raw Data，按「產生問診缺漏補齊 Prompt」，複製貼到您的 AI 工具，取得缺漏清單。
+2. 回到工作台，直接在同一個 Raw Data 欄位補上缺漏的資訊（不用開新欄位）。
+3. 選擇科別模式，按需要的病歷類型（Admission／Progress／Procedure Note）一鍵產生 Prompt，皆共用同一份 Raw Data 與「目前個案」共享狀態（Problem/Allergy/Medication List）。
+4. Discharge Summary、Weekly SBAR、醫學邏輯校對這三個模塊輸入結構不同（需要完整住院紀錄、多日筆記、既有草稿），仍在各自頁面操作，但共享狀態會自動帶過去。
+
 ## 專案結構
 
 ```
-index.html                 首頁：模塊導覽 + 架構圖 + 隱私聲明
-modules/*.html              8 個模塊頁（極簡骨架，內容由 JS 動態渲染）
-assets/css/style.css        共用樣式（響應式）
-assets/js/nav.js            共用導覽列
-assets/js/case-state.js     跨模塊共享狀態（Problem/Allergy/Medication List）
-assets/js/prompts.js        8 個模塊的 Prompt 樣板與表單欄位設定（單一事實來源）
-assets/js/form-renderer.js  通用表單渲染引擎
+index.html                  首頁：推薦入口卡片 + 模塊導覽 + 架構圖 + 隱私聲明
+workbench.html               個案工作台：單一 Raw Data 入口，快速產生多種病歷 Prompt
+modules/*.html                8 個個別模塊頁（進階用，極簡骨架，內容由 JS 動態渲染）
+assets/css/style.css         共用樣式（響應式）
+assets/js/nav.js             共用導覽列
+assets/js/case-state.js      跨模塊共享狀態（Problem/Allergy/Medication List）
+assets/js/prompts.js         8 個模塊的 Prompt 樣板與表單欄位設定（單一事實來源）
+assets/js/assembler.js       共用的 Prompt 組裝邏輯（{{TOKEN}} 取代 + 套用共享狀態）
+assets/js/form-renderer.js   個別模塊頁的通用表單渲染引擎
+assets/js/workbench.js       個案工作台頁面邏輯
 ```
 
-修改任何 Prompt 內容，只需要編輯 `assets/js/prompts.js`，不需要改動個別模塊頁面。
+修改任何 Prompt 內容，只需要編輯 `assets/js/prompts.js`，不需要改動個別模塊頁面或工作台。
 
 ## 部署
 

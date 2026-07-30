@@ -174,19 +174,12 @@
         return;
       }
 
-      let text = mod.template;
-      Object.keys(values).forEach((key) => {
-        text = text.split(`{{${key}}}`).join(values[key]);
-      });
-
+      let cs = null;
       if (mod.usesCaseState) {
-        const cs = collectCaseValues();
+        cs = collectCaseValues();
         window.CaseState.write(cs);
-        text = text
-          .split("{{PROBLEM_LIST}}").join(cs.problemList || "[Pending/確認中：尚未建立]")
-          .split("{{ALLERGY_LIST}}").join(cs.allergyList || "[Pending/確認中：尚未建立]")
-          .split("{{MEDICATION_LIST}}").join(cs.medicationList || "[Pending/確認中：尚未建立]");
       }
+      const text = window.PromptAssembler.assemble(mod, values, cs);
 
       writeDraft(moduleKey, values);
       const outputWrap = app.querySelector("#output-wrap");
