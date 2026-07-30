@@ -29,8 +29,10 @@
 
   function renderCaseSwitcherHtml() {
     if (!window.CaseManager) return "";
-    const cases = window.CaseManager.listCases();
+    // 先確保「使用中個案」存在（沒有任何個案時會自動建立一個），
+    // 再讀個案清單，避免全新使用者第一次載入時清單是空的。
     const activeId = window.CaseManager.getActiveCaseId();
+    const cases = window.CaseManager.listCases();
     const optionsHtml = cases
       .map((c) => `<option value="${escapeHtml(c.id)}" ${c.id === activeId ? "selected" : ""}>${escapeHtml(c.label)}</option>`)
       .join("");
