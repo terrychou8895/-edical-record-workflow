@@ -168,8 +168,12 @@
         window.OutputPanel.showToast("請先貼上 Raw Data");
         return;
       }
-      const fieldKey = mod.fields[0].key;
-      const values = { [fieldKey]: rawDataEl.value };
+      // 工作台只有一個 Raw Data 輸入，對應該模塊的主要欄位（fields[0]）；
+      // 其餘選填欄位在工作台無對應輸入，明確填「（未提供）」避免留下未取代的 token。
+      const values = {};
+      mod.fields.forEach((f, i) => {
+        values[f.key] = i === 0 ? rawDataEl.value : "（工作台未提供，請於該模塊頁面補充）";
+      });
       if (mod.deptModeOptions) {
         values.DEPT_MODE = mapDeptMode(mod, Number(deptModeEl.value));
       }

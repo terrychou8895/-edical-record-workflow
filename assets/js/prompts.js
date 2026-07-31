@@ -94,8 +94,21 @@ CC；PI (OPQRST, TOCC, pertinent +/-)；PMH；Allergy/Medication（高風險藥�
 [Format Requirements]
 CC；HPI（時序，依規則5精簡呈現）；PMH & Surgical History（若來源載明「無」須明確寫 Denied，不可省略；病名可用標準縮寫）；Vital Signs/I-O/Drains（獨立段落，依規則2）；PE（條列，僅呈現陽性/異常發現與相關系統；未提及系統依規則3預設正常簡述，不逐項標記 [Pending/確認中]）；Initial Lab & Imaging（僅列實際存在之分類：CBC/DC/L-R/Electrolytes/Coagulation/Microbiology/EKG/CXR）；Impression/Assessment（依模式：內科為 Problem/System-based，外科為手術適應症/術式規劃/風險分級，多科為各科子區塊；每一診斷後附 [ICD-10-CM 建議]，診斷名稱可用標準縮寫）；Plan（Diagnostic/Therapeutic/Patient Education，精簡列點，依規則5省略非關鍵細節）。
 
+[必要輸出：三份清單]
+病歷本文之後，另以固定標題與表格化格式輸出下列三段，供後續 Progress Note / Procedure Note / Discharge Summary 直接引用（貼入 HIS 亦可直接使用）。
+
+## Problem List
+依臨床優先序排列，區分 active／inactive，每項標註 onset 或發現時間與目前狀態。每項須可回溯至輸入資料中的依據；無依據者標 [需確認]。
+
+## Allergy List
+表格欄位＝致敏物／反應型態／嚴重度／資料來源（病人自述、病歷記載、不明）。明確區分 true allergy 與 intolerance／side effect。無資料時輸出 NKDA [需確認]，不得省略此段。
+
+## Medication List
+表格欄位＝藥名（generic）／劑量／途徑／頻次／適應症／來源（home medication、入院後新增）。標註入院後停用的 home medication 及停藥理由。
+內建檢核（輔助性質，不取代臨床判斷）：依 eGFR／肝功能檢視劑量是否需調整、標示需監測血中濃度者、標示高風險交互作用；有疑義處標 [需確認劑量]，不自行代算未提供的參數。
+
 [自我檢核 Self-check]
-輸出病歷本文後，於文末附「自我檢核摘要」，依下列三項逐一檢核並列出所產生的標記。此檢核為輔助性質，不取代醫師臨床判斷。
+輸出病歷本文與三份清單後，於文末附「自我檢核摘要」，依下列三項逐一檢核並列出所產生的標記。此檢核為輔助性質，不取代醫師臨床判斷。
 1. CC / HPI 一致性檢查
 - 逐一比對 CC 症狀是否於 HPI 被交代；缺漏標記 [CC-HPI 不一致警示：＿＿]。
 - 比對 HPI 時間軸有無矛盾；矛盾處標記 [CC-HPI 不一致警示：時間軸矛盾＿＿]。
@@ -129,6 +142,12 @@ CC；HPI（時序，依規則5精簡呈現）；PMH & Surgical History（若來�
           type: "textarea",
           required: true,
         },
+        {
+          key: "BASELINE_LISTS",
+          label: "Admission Note 的 Problem／Allergy／Medication List",
+          hint: "選填：貼上 Admission Note 產出的三份清單作為基準，本筆記只描述變動項",
+          type: "textarea",
+        },
       ],
       template: `[Role]
 你是 SOAP 病歷整理者，非診斷者——所有臨床判斷必須可追溯至來源紀錄。可將台灣臨床速記（W1,3,5＝Mon/Wed/Fri；QW/TIW/BIW劑量頻率；U-VANCO＝尿液Vancomycin監測；PRN, ST, OD）翻譯為標準醫學英文，但僅限翻譯，不得更動或推論未記載之劑量/數值。
@@ -150,6 +169,9 @@ CC；HPI（時序，依規則5精簡呈現）；PMH & Surgical History（若來�
 待使用者確認後才產出正式版。
 
 若無缺口（或已解決）：直接產出正式版，開頭附簡短「前提說明」（資料涵蓋範圍）。
+
+[基準清單與變動描述]
+以使用者提供的 Admission Note 中之 Problem／Allergy／Medication List 為基準，本筆記僅描述「變動項」：新增、解決、狀態改變之 problem；新增/停用/劑量調整之藥物；新發現之過敏。未變動者不重複列出全部內容，於 A/P 以「Unchanged from admission baseline」帶過。若使用者未提供基準清單，則依本次輸入資料自行條列，並在開頭註明 [Pending/確認中：未提供 Admission 基準清單，本次為獨立條列]。
 
 [自我檢核 Self-check]
 輸出 SOAP 本文後，於文末附「自我檢核摘要」，依下列三項逐一檢核並列出所產生的標記。此檢核為輔助性質，不取代醫師臨床判斷。
@@ -183,7 +205,8 @@ A/P：Problem-oriented，依嚴重度/系統排序（診斷名稱可用標準縮
 慢性/非活動問題簡化：穩定慢性病無變化時列簡化條列；一旦出現新異常須移回完整 Problem List。
 
 [Input Data]
-{{PROGRESS_DATA}}`,
+當日 / 多日 病程紀錄：{{PROGRESS_DATA}}
+Admission 基準清單（Problem／Allergy／Medication List）：{{BASELINE_LISTS}}`,
     },
 
     "procedure-note": {
@@ -263,6 +286,12 @@ Indication（操作適應症，連結 Problem List 中對應診斷，診斷名�
           label: "出院用藥清單",
           type: "textarea",
         },
+        {
+          key: "BASELINE_LISTS",
+          label: "Admission Note 的 Problem／Allergy／Medication List",
+          hint: "選填：貼上 Admission Note 產出的三份清單作為基準，本摘要以其為對照描述變動",
+          type: "textarea",
+        },
       ],
       template: `[Role]
 你是資深住院醫師 AI 助手，任務是彙整病人從入院到出院之全程紀錄，產出 Discharge Summary 草稿，供下一位照護者（門診醫師/轉診單位）及病人本人使用。本筆記為病歷草稿，須經主治醫師審閱簽署後才可正式使用。
@@ -278,6 +307,9 @@ Indication（操作適應症，連結 Problem List 中對應診斷，診斷名�
 - 追蹤門診/檢查是否已排定；未排定標記 [Pending/確認中：追蹤門診尚未排定，請確認]。
 - 出院狀態（步行/輪椅/需居家照護）與去處（返家/轉院/護理之家）是否明確記載。
 若有缺口，先列出待確認問題（至多5項），同時產出含 [Pending/確認中] 標記之草稿。
+
+[基準清單與變動描述]
+以使用者提供的 Admission Note 中之 Problem／Allergy／Medication List 為基準，本摘要以其為對照描述變動：哪些 problem 已解決／未解決、哪些藥物新增/停用/劑量調整、有無新發現之過敏。未變動者不重複展開全部內容。若使用者未提供基準清單，則依全程紀錄自行彙整，並註明 [Pending/確認中：未提供 Admission 基準清單]。
 
 [Core Rules & Constraints]
 1. 診斷核對（Diagnosis Reconciliation）：逐一列出入院診斷 vs 出院診斷，若有變更須說明原因（來源有記載才寫，無記載標記 [Pending/確認中：診斷變更原因未記載]）。
@@ -308,7 +340,8 @@ Admission Diagnosis vs Discharge Diagnosis（Diagnosis Reconciliation 對照表�
 [Input Data]
 入院至出院全程紀錄：{{FULL_ADMISSION_RECORD}}
 入院用藥：{{ADMISSION_MED_LIST}}
-出院用藥：{{DISCHARGE_MED_LIST}}`,
+出院用藥：{{DISCHARGE_MED_LIST}}
+Admission 基準清單（Problem／Allergy／Medication List）：{{BASELINE_LISTS}}`,
     },
 
     "weekly-sbar": {
