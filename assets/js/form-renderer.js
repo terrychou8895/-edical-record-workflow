@@ -54,12 +54,31 @@
     }
 
     const placeholder = field.placeholder ? escapeHtml(field.placeholder) : "";
+    const aggregateBtn = field.aggregateFrom
+      ? `<button type="button" class="btn-secondary" data-aggregate="${field.key}">從本個案已存草稿帶入</button>`
+      : "";
     return `
       <div class="field">
         ${label}
         <textarea id="f-${field.key}" data-field="${field.key}" placeholder="${placeholder}">${escapeHtml(value || "")}</textarea>
+        ${aggregateBtn}
       </div>
     `;
+  }
+
+  // 彙整同個案其他模塊頁面已存的「原始輸入」草稿（非 AI 產出），供使用者檢視/編輯後帶入。
+  function computeAggregateText(sources) {
+    const activeCase = window.CaseManager.getActiveCase();
+    const parts = [];
+    sources.forEach((s) => {
+      const text = s.source
+        ? activeCase[s.source] || ""
+        : ((activeCase.moduleDrafts || {})[s.moduleKey] || {})[s.fieldKey] || "";
+      if (text.trim()) {
+        parts.push(`===== ${s.label} =====\n${text.trim()}`);
+      }
+    });
+    return parts.join("\n\n");
   }
 
   function buildDeptModeHtml(options, value) {
@@ -125,6 +144,22 @@
     }, 400);
 
     app.addEventListener("input", persist);
+
+    mod.fields.forEach((f) => {
+      if (!f.aggregateFrom) return;
+      const btn = app.querySelector(`[data-aggregate="${f.key}"]`);
+      btn.addEventListener("click", () => {
+        const text = computeAggregateText(f.aggregateFrom);
+        if (!text) {
+          window.OutputPanel.showToast("本個案尚無可帶入的已存草稿");
+          return;
+        }
+        const textarea = app.querySelector(`[data-field="${f.key}"]`);
+        if (textarea.value.trim() && !window.confirm("這會覆蓋目前已填寫的內容，確定要帶入嗎？")) return;
+        textarea.value = text;
+        textarea.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+    });
 
     app.querySelector("#btn-generate").addEventListener("click", () => {
       const values = collectValues();

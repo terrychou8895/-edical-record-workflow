@@ -313,8 +313,14 @@ Indication（操作適應症，連結 Problem List 中對應診斷，診斷名�
         {
           key: "FULL_ADMISSION_RECORD",
           label: "入院至出院全程紀錄",
+          hint: "可按下方「從本個案已存草稿帶入」，彙整同個案 Admission／Progress Note 頁面已存的原始輸入草稿，帶入後可自行編輯刪改",
           type: "textarea",
           required: true,
+          aggregateFrom: [
+            { source: "workbenchRawData", label: "個案工作台 Raw Data" },
+            { moduleKey: "admission", fieldKey: "HIS_DATA", label: "Admission Note 原始輸入" },
+            { moduleKey: "progress-note", fieldKey: "PROGRESS_DATA", label: "Progress Note 原始輸入（該頁最後一次留存的草稿）" },
+          ],
         },
         {
           key: "ADMISSION_MED_LIST",
