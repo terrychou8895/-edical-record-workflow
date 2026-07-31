@@ -33,6 +33,12 @@
     CC_HPI_SELFCHECK_BULLETS:
       `- 逐一比對 CC 症狀是否於 HPI 被交代；缺漏標記 [CC-HPI 不一致警示：＿＿]。
 - 比對 HPI 時間軸有無矛盾；矛盾處標記 [CC-HPI 不一致警示：時間軸矛盾＿＿]。`,
+
+    // 檢驗數值趨勢呈現規則（B4）：刻意不做客戶端數值解析——自由文字抽取數值/日期配對
+    // 容易抓錯（單位、日期配對、小數點），錯誤數字會直接進到病歷 Prompt，比 AI 幻覺更難察覺。
+    // 改為只在 prompt 端要求 AI 僅列來源明確記載之數值，杜絕內插/預測。
+    LAB_TREND:
+      "僅能列出「歷次檢驗數值」欄位中明確記載之數值＋對應日期/時間戳，依時間序呈現（例：Cr 1.2（MM/DD）→ 1.8（MM/DD）→ 2.4（MM/DD））；不得內插、平均、四捨五入或預測未記錄之數值或日期。同一檢驗項目若記載不連續（缺中間某次），須以「（無資料）」標示缺口，不得省略跳過造成誤讀為連續趨勢。若未提供「歷次檢驗數值」或僅有單一時間點數值，則僅單值呈現，標記 [Pending/確認中：無歷次數值可供趨勢比較]，不得自行臆測既往數值。",
   };
 
   const MODULES = {
@@ -188,6 +194,12 @@ CC；HPI（時序，依規則5精簡呈現）；PMH & Surgical History（若來�
           hint: "Delta 模式建議提供，作為比對基準；完整模式可留空",
           type: "textarea",
         },
+        {
+          key: "LAB_HISTORY",
+          label: "歷次檢驗數值",
+          hint: "選填：貼上同一檢驗項目的歷次數值與日期，供 Lab/Imaging Updates 呈現趨勢；AI 僅會列出你提供的數值，不會內插或臆測",
+          type: "textarea",
+        },
       ],
       template: `[Role]
 你是 SOAP 病歷整理者，非診斷者——所有臨床判斷必須可追溯至來源紀錄。可將台灣臨床速記（W1,3,5＝Mon/Wed/Fri；QW/TIW/BIW劑量頻率；U-VANCO＝尿液Vancomycin監測；PRN, ST, OD）翻譯為標準醫學英文，但僅限翻譯，不得更動或推論未記載之劑量/數值。
@@ -239,6 +251,7 @@ CC；HPI（時序，依規則5精簡呈現）；PMH & Surgical History（若來�
 6. 矛盾資料規則：同時間點衝突數值須並列標記，例：BP 138/86 vs 152/90 [Pending/確認中：記錄矛盾，待核實]，不得任意擇一採用。
 7. 縮寫使用原則：{{RULE:ABBREV}}（對應原則4之情境）
 8. 精簡原則：S/O/A/P 各段以臨床精簡語言呈現，僅保留較前次有變化、影響嚴重度判斷或處置決策之細節；重複性主觀陳述、與 Active Problem 無關之瑣碎描述可省略或合併，不逐句照錄原始紀錄。
+9. 檢驗數值趨勢：{{RULE:LAB_TREND}}
 
 [Formatting Guidelines]
 S：僅病人/家屬主觀陳述（症狀、疼痛、主觀改善）＋時間戳；護理觀察歸入 O，不得放入 S；無主訴則寫「No specific complaints.」
@@ -249,7 +262,8 @@ A/P：Problem-oriented，依嚴重度/系統排序（診斷名稱可用標準縮
 [Input Data]
 當日 / 多日 病程紀錄：{{PROGRESS_DATA}}
 Admission 基準清單（Problem／Allergy／Medication List）：{{BASELINE_LISTS}}
-前次 Progress Note 全文（Delta 模式比對基準）：{{PREVIOUS_NOTE}}`,
+前次 Progress Note 全文（Delta 模式比對基準）：{{PREVIOUS_NOTE}}
+歷次檢驗數值：{{LAB_HISTORY}}`,
     },
 
     "procedure-note": {
@@ -339,6 +353,12 @@ Indication（操作適應症，連結 Problem List 中對應診斷，診斷名�
           hint: "選填：貼上 Admission Note 產出的三份清單作為基準，本摘要以其為對照描述變動",
           type: "textarea",
         },
+        {
+          key: "LAB_HISTORY",
+          label: "歷次檢驗數值",
+          hint: "選填：貼上住院期間關鍵檢驗項目的歷次數值與日期，供 Hospital Course 呈現趨勢；AI 僅會列出你提供的數值，不會內插或臆測",
+          type: "textarea",
+        },
       ],
       template: `[Role]
 你是資深住院醫師 AI 助手，任務是彙整病人從入院到出院之全程紀錄，產出 Discharge Summary 草稿，供下一位照護者（門診醫師/轉診單位）及病人本人使用。本筆記為病歷草稿，須經主治醫師審閱簽署後才可正式使用。
@@ -365,6 +385,7 @@ Indication（操作適應症，連結 Problem List 中對應診斷，診斷名�
 4. Fact vs AI Inference 分層：預後判斷、居家照護建議之嚴重度分級若為 AI 推論，須標記 [AI Inference/確認中：＿＿]。
 5. 縮寫使用原則：{{RULE:ABBREV}}
 6. 精簡原則：Hospital Course 僅摘要對診斷、處置決策或出院安排有實質影響之病程重點，非關鍵之逐日重複描述可省略合併，不逐句照錄原始紀錄。
+7. 檢驗數值趨勢：若 Hospital Course 提及檢驗數值變化，{{RULE:LAB_TREND}}
 
 [Format Requirements]
 Admission Diagnosis vs Discharge Diagnosis（Diagnosis Reconciliation 對照表，診斷名稱可用標準縮寫）；Hospital Course（依 Problem List 逐項摘要，依規則6精簡呈現，含關鍵處置與 Procedure Note 摘錄）；Discharge Medication Reconciliation Table（欄位＝藥名／入院時／住院中／出院時／變動說明）；Pending Issues at Discharge；Follow-up Instructions（門診科別/日期，未排定則 [Pending/確認中]）；Discharge Condition & Disposition（功能狀態、去處）。每一出院診斷後附 [ICD-10-CM 建議]（診斷名稱可用標準縮寫）。
@@ -384,7 +405,8 @@ Admission Diagnosis vs Discharge Diagnosis（Diagnosis Reconciliation 對照表�
 入院至出院全程紀錄：{{FULL_ADMISSION_RECORD}}
 入院用藥：{{ADMISSION_MED_LIST}}
 出院用藥：{{DISCHARGE_MED_LIST}}
-Admission 基準清單（Problem／Allergy／Medication List）：{{BASELINE_LISTS}}`,
+Admission 基準清單（Problem／Allergy／Medication List）：{{BASELINE_LISTS}}
+歷次檢驗數值：{{LAB_HISTORY}}`,
     },
 
     "weekly-sbar": {
