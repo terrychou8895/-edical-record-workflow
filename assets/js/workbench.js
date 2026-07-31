@@ -169,10 +169,17 @@
         return;
       }
       // 工作台只有一個 Raw Data 輸入，對應該模塊的主要欄位（fields[0]）；
-      // 其餘選填欄位在工作台無對應輸入，明確填「（未提供）」避免留下未取代的 token。
+      // 其餘選填欄位在工作台無對應輸入：select 欄位（如模式切換）預設用第一個選項，
+      // 避免注入無意義文字到選項式 token；textarea 欄位明確填「（未提供）」避免留下未取代的 token。
       const values = {};
       mod.fields.forEach((f, i) => {
-        values[f.key] = i === 0 ? rawDataEl.value : "（工作台未提供，請於該模塊頁面補充）";
+        if (i === 0) {
+          values[f.key] = rawDataEl.value;
+        } else if (f.type === "select") {
+          values[f.key] = f.options[0];
+        } else {
+          values[f.key] = "（工作台未提供，請於該模塊頁面補充）";
+        }
       });
       if (mod.deptModeOptions) {
         values.DEPT_MODE = mapDeptMode(mod, Number(deptModeEl.value));

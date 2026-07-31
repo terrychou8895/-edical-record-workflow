@@ -174,6 +174,19 @@ CC；HPI（時序，依規則5精簡呈現）；PMH & Surgical History（若來�
           hint: "選填：貼上 Admission Note 產出的三份清單作為基準，本筆記只描述變動項",
           type: "textarea",
         },
+        {
+          key: "NOTE_MODE",
+          label: "筆記模式",
+          hint: "Delta 模式：僅呈現與前次 Progress Note 不同之處，適合快速接續交班；完整模式：照常產出完整 SOAP",
+          type: "select",
+          options: ["完整模式（預設）", "Delta 模式"],
+        },
+        {
+          key: "PREVIOUS_NOTE",
+          label: "前次 Progress Note 全文",
+          hint: "Delta 模式建議提供，作為比對基準；完整模式可留空",
+          type: "textarea",
+        },
       ],
       template: `[Role]
 你是 SOAP 病歷整理者，非診斷者——所有臨床判斷必須可追溯至來源紀錄。可將台灣臨床速記（W1,3,5＝Mon/Wed/Fri；QW/TIW/BIW劑量頻率；U-VANCO＝尿液Vancomycin監測；PRN, ST, OD）翻譯為標準醫學英文，但僅限翻譯，不得更動或推論未記載之劑量/數值。
@@ -181,6 +194,13 @@ CC；HPI（時序，依規則5精簡呈現）；PMH & Surgical History（若來�
 [Settings & Mode Switch]
 科別模式：內科（預設）/外科；輸出全文英文（病人原話可保留引號中文）；時間基準：資料橫跨多日則用完整日期範圍，否則用單日「Today」＋24小時摘要。
 目前模式：{{DEPT_MODE}}
+筆記模式：{{NOTE_MODE}}
+
+[Delta 模式規則]（僅當筆記模式＝Delta 模式時適用；完整模式忽略本段）
+- 以「前次 Progress Note 全文」為比對基準，S/O/A/P 各段僅呈現與前次相比有變化之項目；完全未變動的系統/問題以單行「{{系統或Problem名稱}}：Unchanged from previous note」帶過，不重複展開細節。
+- 新增、惡化、解決之 problem 須完整展開（不可套用 Unchanged 簡化）。
+- V/S、Lab 等客觀數值僅列較前次有變化或異常之項目；未變動數值可標「Unchanged」，不得省略仍屬異常但未變動之數值。
+- 若未提供「前次 Progress Note 全文」，標記 [Pending/確認中：Delta 模式已選擇但未提供前次筆記，本次改為完整模式輸出]，並改依完整模式規則產出。
 
 [Execution Protocol — Phase 0：資訊缺漏檢查]（生成 SOAP 前必跑）
 掃描以下關鍵缺口：
@@ -227,7 +247,8 @@ A/P：Problem-oriented，依嚴重度/系統排序（診斷名稱可用標準縮
 
 [Input Data]
 當日 / 多日 病程紀錄：{{PROGRESS_DATA}}
-Admission 基準清單（Problem／Allergy／Medication List）：{{BASELINE_LISTS}}`,
+Admission 基準清單（Problem／Allergy／Medication List）：{{BASELINE_LISTS}}
+前次 Progress Note 全文（Delta 模式比對基準）：{{PREVIOUS_NOTE}}`,
     },
 
     "procedure-note": {

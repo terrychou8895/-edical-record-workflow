@@ -37,11 +37,26 @@
 
   function buildFieldHtml(field, value) {
     const hint = field.hint ? `<span class="field-hint">${escapeHtml(field.hint)}</span>` : "";
-    const placeholder = field.placeholder ? escapeHtml(field.placeholder) : "";
     const requiredMark = field.required ? " *" : "";
+    const label = `<label for="f-${field.key}">${escapeHtml(field.label)}${requiredMark}${hint}</label>`;
+
+    if (field.type === "select") {
+      const selected = value || field.options[0];
+      const optionsHtml = field.options
+        .map((opt) => `<option value="${escapeHtml(opt)}" ${opt === selected ? "selected" : ""}>${escapeHtml(opt)}</option>`)
+        .join("");
+      return `
+        <div class="field">
+          ${label}
+          <select id="f-${field.key}" data-field="${field.key}">${optionsHtml}</select>
+        </div>
+      `;
+    }
+
+    const placeholder = field.placeholder ? escapeHtml(field.placeholder) : "";
     return `
       <div class="field">
-        <label for="f-${field.key}">${escapeHtml(field.label)}${requiredMark}${hint}</label>
+        ${label}
         <textarea id="f-${field.key}" data-field="${field.key}" placeholder="${placeholder}">${escapeHtml(value || "")}</textarea>
       </div>
     `;
