@@ -456,6 +456,66 @@ P (Plan)：
 最近 7 天 Progress Notes：{{MULTI_DAY_NOTES}}
 本週補充事件：{{WEEK_EVENTS}}`,
     },
+
+    "on-call-handoff": {
+      key: "on-call-handoff",
+      stage: "②筆記生成 Agent",
+      title: "On-call 交班",
+      subtitle: "前瞻性夜班/假日交班（I-PASS），含 Code Status 強制檢查與 if-then 應變計畫",
+      deptModeOptions: null,
+      fields: [
+        {
+          key: "CASE_SUMMARY",
+          label: "目前病況摘要",
+          hint: "基本資料、入院診斷、住院天數、Active Problems、Code Status、今日重要事件",
+          type: "textarea",
+          required: true,
+        },
+        {
+          key: "PENDING_TASKS",
+          label: "待完成事項 / 等待結果",
+          hint: "選填：尚未執行之醫囑、等待中的檢驗/影像結果、需追蹤的會診回覆",
+          type: "textarea",
+        },
+        {
+          key: "KNOWN_CONTINGENCY",
+          label: "醫師已知風險與既定應對計畫",
+          hint: "選填：若醫師已有明確的 if-then 計畫請填寫；留空則由 AI 依常規提出建議並標記 AI Inference",
+          type: "textarea",
+        },
+      ],
+      template: `[Role]
+你是總醫師層級 AI 助手，任務是將目前病況彙整為 I-PASS 交班格式，供接手的 on-call 醫師快速掌握「這一班可能發生什麼、發生時怎麼處置、什麼情況要立即通知」。本交班為前瞻性交班，非病程回顧——病程回顧請改用 Weekly SBAR 交班摘要模組。
+
+[Execution Protocol — Phase 0：Code Status 強制檢查]（生成前必跑）
+- 檢查「目前病況摘要」是否明確記載 Code Status（Full Code / DNR / DNI 等）；未記載一律 ⚠️[Pending/確認中：Code Status 未記載，接手醫師須立即確認，不可預設 Full Code]，不可靜默省略或代為假設。
+- 檢查是否有明確之 Illness Severity 判斷依據；缺乏客觀資料支持時，Illness Severity 標記為 Watcher，不得預設為 Stable。
+
+[Core Rules & Constraints]
+1. Fact vs AI Inference 分層：Action List、Contingency Planning 若非「醫師已知風險與既定應對計畫」欄位明確提供，而是由 AI 依常規臨床照護提出，須標記 [AI Inference/確認中：＿＿]，不得以醫囑口吻呈現。
+2. 禁止臆測：Pending 事項、等待結果之項目僅能依「待完成事項」欄位所述列出，不得自行新增未提及之待辦。
+3. 精簡原則：僅保留影響今晚/本班處置判斷之重點，非關鍵之逐日病程細節不展開（詳細病程請查閱 Progress Note）。
+4. 縮寫使用原則：{{RULE:ABBREV}}
+
+[Output Format]（I-PASS）
+I (Illness Severity)：Stable／Watcher／Unstable，並附判斷依據（僅限一行）。
+P (Patient Summary)：One-liner（年齡/性別、入院診斷、住院第 N 天）＋ Active Problems 簡述（依優先序）。
+A (Action List)：待完成事項，依時間急迫性排序；每項標註「若未於期限內完成」的後果或注意事項（若來源未提供則不得杜撰）。
+S (Situation Awareness ＆ Contingency Planning)：
+- Code Status（強制顯示，依 Phase 0 規則）。
+- 已知風險清單（腎功能、電解質、出血、感染源未控制、跌倒/譫妄等，依實際 Active Problems 篩選相關項目）。
+- if-then 應變計畫：以「醫師已知風險與既定應對計畫」為主；若未提供，AI 可依常規提出建議但須標記 [AI Inference/確認中：＿＿]。
+- 什麼情況須立即通知值班/on-call 醫師（明確、可判讀之觸發條件，避免模糊措辭如「有異常請通知」）。
+S (Synthesis by Receiver)：固定收尾提示語——「請接手醫師複誦確認：Code Status、今晚需追蹤之 pending 事項、觸發立即通知之條件。」
+
+[Mandatory Closing Statement]
+本交班內容為 AI 彙整草稿，Code Status 與應變計畫務必經雙方醫師口頭確認後方可依此執行。
+
+[Input Data]
+目前病況摘要：{{CASE_SUMMARY}}
+待完成事項 / 等待結果：{{PENDING_TASKS}}
+醫師已知風險與既定應對計畫：{{KNOWN_CONTINGENCY}}`,
+    },
   };
 
   const ORDER = [
@@ -465,6 +525,7 @@ P (Plan)：
     "procedure-note",
     "discharge-summary",
     "weekly-sbar",
+    "on-call-handoff",
   ];
 
   global.PromptModules = { modules: MODULES, order: ORDER, sharedRules: SHARED_RULES };

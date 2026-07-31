@@ -8,6 +8,7 @@
     { key: "procedure-note", label: "Procedure Note", href: "/modules/procedure-note.html" },
     { key: "discharge-summary", label: "Discharge Summary", href: "/modules/discharge-summary.html" },
     { key: "weekly-sbar", label: "Weekly SBAR", href: "/modules/weekly-sbar.html" },
+    { key: "on-call-handoff", label: "On-call 交班", href: "/modules/on-call-handoff.html" },
   ];
 
   function computeBasePrefix() {

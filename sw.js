@@ -5,7 +5,7 @@
  * ⚠️ 維運提醒：每次部署有內容更新（HTML/CSS/JS 改了任何一個字），
  * 都要把下面的 CACHE_NAME 版本號 +1，否則使用者裝置會持續吃到舊的快取版本。
  */
-const CACHE_NAME = "medrecord-cache-v8";
+const CACHE_NAME = "medrecord-cache-v9";
 
 const PRECACHE_URLS = [
   "./",
@@ -27,6 +27,7 @@ const PRECACHE_URLS = [
   "./modules/admission.html",
   "./modules/discharge-summary.html",
   "./modules/gap-check.html",
+  "./modules/on-call-handoff.html",
   "./modules/procedure-note.html",
   "./modules/progress-note.html",
   "./modules/weekly-sbar.html",
