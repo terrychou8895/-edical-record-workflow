@@ -16,6 +16,7 @@ const PRECACHE_URLS = [
   "./assets/js/assembler.js",
   "./assets/js/case-manager.js",
   "./assets/js/form-renderer.js",
+  "./assets/js/gap-scanner.js",
   "./assets/js/nav.js",
   "./assets/js/output-panel.js",
   "./assets/js/prompts.js",

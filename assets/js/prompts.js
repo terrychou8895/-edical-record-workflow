@@ -50,6 +50,7 @@
           type: "textarea",
           required: true,
           placeholder: "請在此貼上您的雜亂 EHR 數據或交班內容",
+          gapScan: true,
         },
       ],
       template: `[Role]

@@ -55,6 +55,22 @@
     });
   }
 
+  function renderGapScan(panel, text) {
+    if (!text.trim() || !window.GapScanner) {
+      panel.style.display = "none";
+      return;
+    }
+    const missing = window.GapScanner.scan(text);
+    if (!missing.length) {
+      panel.style.display = "none";
+      return;
+    }
+    panel.style.display = "block";
+    panel.textContent =
+      "🔍 尚未偵測到以下項目，請確認資料是否遺漏（僅供提醒，不影響產生 Prompt）：" +
+      missing.map((r) => r.label).join("、");
+  }
+
   function mapDeptMode(mod, canonicalIndex) {
     if (!mod.deptModeOptions) return null;
     const idx = Math.min(canonicalIndex, mod.deptModeOptions.length - 1);
@@ -94,6 +110,7 @@
       <div class="field">
         <label for="wb-raw-data">步驟一：本次個案 Raw Data / 問診與交班內容 *</label>
         <textarea id="wb-raw-data" placeholder="請在此貼上本次個案的 Raw Data（交班內容、問診紀錄、Lab、V/S 等）">${escapeHtml(draft.rawData || "")}</textarea>
+        <div class="notice notice--warning" id="wb-gapscan" style="display:none;"></div>
       </div>
       <div class="btn-row">
         <button type="button" class="btn-accent" id="btn-gap-check">產生「${escapeHtml(gapCheckMod.title)}」Prompt</button>
@@ -161,6 +178,11 @@
     }, 400);
 
     app.addEventListener("input", persist);
+
+    const gapScanPanel = app.querySelector("#wb-gapscan");
+    const runGapScan = debounce(() => renderGapScan(gapScanPanel, rawDataEl.value), 400);
+    renderGapScan(gapScanPanel, rawDataEl.value);
+    rawDataEl.addEventListener("input", runGapScan);
 
     function generateFor(mod) {
       const rawData = rawDataEl.value.trim();

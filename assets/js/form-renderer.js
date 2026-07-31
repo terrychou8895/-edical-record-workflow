@@ -57,13 +57,33 @@
     const aggregateBtn = field.aggregateFrom
       ? `<button type="button" class="btn-secondary" data-aggregate="${field.key}">從本個案已存草稿帶入</button>`
       : "";
+    const gapScanHtml = field.gapScan
+      ? `<div class="notice notice--warning" id="gapscan-${field.key}" style="display:none;"></div>`
+      : "";
     return `
       <div class="field">
         ${label}
         <textarea id="f-${field.key}" data-field="${field.key}" placeholder="${placeholder}">${escapeHtml(value || "")}</textarea>
         ${aggregateBtn}
+        ${gapScanHtml}
       </div>
     `;
+  }
+
+  function renderGapScan(panel, text) {
+    if (!text.trim()) {
+      panel.style.display = "none";
+      return;
+    }
+    const missing = window.GapScanner.scan(text);
+    if (!missing.length) {
+      panel.style.display = "none";
+      return;
+    }
+    panel.style.display = "block";
+    panel.textContent =
+      "🔍 尚未偵測到以下項目，請確認資料是否遺漏（僅供提醒，不影響產生 Prompt）：" +
+      missing.map((r) => r.label).join("、");
   }
 
   // 彙整同個案其他模塊頁面已存的「原始輸入」草稿（非 AI 產出），供使用者檢視/編輯後帶入。
@@ -144,6 +164,15 @@
     }, 400);
 
     app.addEventListener("input", persist);
+
+    mod.fields.forEach((f) => {
+      if (!f.gapScan || !window.GapScanner) return;
+      const textarea = app.querySelector(`[data-field="${f.key}"]`);
+      const panel = app.querySelector(`#gapscan-${f.key}`);
+      const runScan = debounce(() => renderGapScan(panel, textarea.value), 400);
+      renderGapScan(panel, textarea.value);
+      textarea.addEventListener("input", runScan);
+    });
 
     mod.fields.forEach((f) => {
       if (!f.aggregateFrom) return;
