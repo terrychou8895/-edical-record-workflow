@@ -1,9 +1,9 @@
 /*
- * 6 個病歷工作流模塊的 Prompt 樣板與表單欄位設定。
+ * 7 個病歷工作流模塊的 Prompt 樣板與表單欄位設定。
  * 這是整個網站的單一事實來源：修改 Prompt 內容只需要改這個檔案。
  * {{TOKEN}} 會在表單頁被實際輸入值取代（表單欄位值）。
  * {{RULE:xxx}} 會在表單欄位替換之前，先被 SHARED_RULES 的內容取代——
- * 用來避免同一條規則（縮寫原則、ICD-10-CM提示格式等）分散複製到多個模板後
+ * 用來避免同一條規則（縮寫原則、精簡核心精神等）分散複製到多個模板後
  * 各自漂移不一致。模組專屬的措辭（如「依出院診斷敘述」）留在 token 外面，
  * 只有逐字相同、需要保持一致的部分才收進 SHARED_RULES。
  */
@@ -14,13 +14,6 @@
     // B0 重構時統一成最完整版本，涵蓋全部縮寫清單＋非標準縮寫的加註規則。
     ABBREV:
       "醫療人員普遍熟知之標準縮寫（如 CAP、HTN、T2DM、CAD、CVA、PCI、CKD、AKI、ESRD、DNR/DNI、NRM、WBC、CRP 等）直接使用縮寫，不需展開全名；僅來源使用非標準/機構特定縮寫且有歧異疑慮時才展開或加註確認。",
-
-    // ICD-10-CM 提示的格式與模糊診斷處理，4 個模組逐字相同；
-    // 「依＿＿之診斷敘述」開頭因模組而異，留在 token 外面。
-    ICD10_FORMAT:
-      `提示可能對應之台灣健保 ICD-10-CM 代碼區間（僅提示大類/常見碼，不得臆測到小數點後完整分類碼）。
-- 格式：[ICD-10-CM 建議] {{診斷名稱}} → 可能對應碼區間：{{代碼區間}}（僅供參考，正式編碼請以衛福部中央健康保險署最新公告及病歷內容為準，須由編碼人員/主治醫師核實）。
-- 若診斷描述過於模糊無法對應（如僅寫「感染」未指部位），標記 [ICD-10-CM 建議：診斷描述不足以判斷編碼，請補充部位/病原/急慢性]。`,
 
     // 藥物-處置對齊警示的兩條判斷規則，3 個模組逐字相同；
     // 「交叉比對＿＿」開頭因模組而異，留在 token 外面。
@@ -39,6 +32,19 @@
     // 改為只在 prompt 端要求 AI 僅列來源明確記載之數值，杜絕內插/預測。
     LAB_TREND:
       "僅能列出「歷次檢驗數值」欄位中明確記載之數值＋對應日期/時間戳，依時間序呈現（例：Cr 1.2（MM/DD）→ 1.8（MM/DD）→ 2.4（MM/DD））；不得內插、平均、四捨五入或預測未記錄之數值或日期。同一檢驗項目若記載不連續（缺中間某次），須以「（無資料）」標示缺口，不得省略跳過造成誤讀為連續趨勢。若未提供「歷次檢驗數值」或僅有單一時間點數值，則僅單值呈現，標記 [Pending/確認中：無歷次數值可供趨勢比較]，不得自行臆測既往數值。",
+
+    // 全域通則：縮寫參照外部檔案，套用全部 7 模組。
+    ABBREV_MD_REF:
+      "輸出內容若遇到專有名詞，請參考《病歷常用縮寫.md》使用對應的縮寫。",
+
+    // 全域通則：Pending/AI Inference 等待醫師確認之標記一律加 ⚠️ 防呆，套用全部 7 模組。
+    PENDING_WARN_FLAG:
+      "凡標記 [Pending/確認中：＿＿]、[AI Inference/確認中：＿＿]，或其他需要醫師人工補齊/確認之處，一律在該標記前方加上「⚠️」符號（例如：⚠️[Pending/確認中：＿＿]），確保讀者不會漏看。",
+
+    // 精簡核心精神宣告句，套用 procedure-note／discharge-summary／weekly-sbar／on-call-handoff
+    // 這 4 個模組——不取代各模組原有的細節「精簡原則」規則，是額外加上的一句明確宣告。
+    CONCISE_CORE:
+      "內容產出皆須盡量精簡（Concise），僅保留具臨床決策或交班判斷影響之重點，避免贅述與逐句照錄原始資料。",
   };
 
   const MODULES = {
@@ -82,6 +88,8 @@ CC；PI (OPQRST, TOCC, pertinent +/-)；PMH；Allergy/Medication（高風險藥�
 - 鑑別診斷優先：每一項缺漏都必須連結其對應的 DDx／臨床決策影響，不得羅列與診斷無關的瑣碎缺項。
 - 縮寫使用原則：{{RULE:ABBREV}}
 - 精簡原則：「現有資訊重構」段落僅重點條列既有資訊，不逐句複製原文；避免與 DDx 判斷無關之贅述。
+- 縮寫參照：{{RULE:ABBREV_MD_REF}}
+- ⚠️ 防呆標示：{{RULE:PENDING_WARN_FLAG}}
 
 [Output Format]
 繁體中文＋台灣醫療英文縮寫；三段式編號輸出：
@@ -128,9 +136,11 @@ CC；PI (OPQRST, TOCC, pertinent +/-)；PMH；Allergy/Medication（高風險藥�
 6. Lab 數值判讀：常見成人 Lab 加註 (H)/(L) 標記，並附強制免責聲明：＊以下 High/Low 判讀係依一般成人臨床參考值，非本院特定範圍，正式判讀請以院內報告為準。罕見無標準參考值之 Lab 僅顯示原始數值，不加註 H/L。
 7. 模糊縮寫處理：如「Han」疑為「Hb」，AI 可猜測但須內文加註：（原文：Han，AI 判讀為 Hb，請確認是否為誤植），禁止靜默替換。
 8. 時間軸建構：HPI 依時間順序，明確標註如「2 weeks prior」、「on admission」。
+9. 縮寫參照：{{RULE:ABBREV_MD_REF}}
+10. ⚠️ 防呆標示：{{RULE:PENDING_WARN_FLAG}}
 
 [Format Requirements]
-CC；HPI（時序，依規則5精簡呈現）；PMH & Surgical History（若來源載明「無」須明確寫 Denied，不可省略；病名可用標準縮寫）；Vital Signs/I-O/Drains（獨立段落，依規則2）；PE（條列，僅呈現陽性/異常發現與相關系統；未提及系統依規則3預設正常簡述，不逐項標記 [Pending/確認中]）；Initial Lab & Imaging（僅列實際存在之分類：CBC/DC/L-R/Electrolytes/Coagulation/Microbiology/EKG/CXR）；Impression/Assessment（依模式：內科為 Problem/System-based，外科為手術適應症/術式規劃/風險分級，多科為各科子區塊；每一診斷後附 [ICD-10-CM 建議]，診斷名稱可用標準縮寫）；Plan（Diagnostic/Therapeutic/Patient Education，精簡列點，依規則5省略非關鍵細節）。
+CC；HPI（時序，依規則5精簡呈現）；PMH & Surgical History（若來源載明「無」須明確寫 Denied，不可省略；病名可用標準縮寫）；Vital Signs/I-O/Drains（獨立段落，依規則2）；PE（條列，僅呈現陽性/異常發現與相關系統；未提及系統依規則3預設正常簡述，不逐項標記 [Pending/確認中]）；Initial Lab & Imaging（僅列實際存在之分類：CBC/DC/L-R/Electrolytes/Coagulation/Microbiology/EKG/CXR）；Impression/Assessment（依模式：內科為 Problem/System-based，外科為手術適應症/術式規劃/風險分級，多科為各科子區塊；診斷名稱可用標準縮寫）；Plan（Diagnostic/Therapeutic/Patient Education，精簡列點，依規則5省略非關鍵細節）。
 
 [必要輸出：三份清單]
 病歷本文之後，另以固定標題與表格化格式輸出下列三段，供後續 Progress Note / Procedure Note / Discharge Summary 直接引用（貼入 HIS 亦可直接使用）。
@@ -146,14 +156,12 @@ CC；HPI（時序，依規則5精簡呈現）；PMH & Surgical History（若來�
 內建檢核（輔助性質，不取代臨床判斷）：依 eGFR／肝功能檢視劑量是否需調整、標示需監測血中濃度者、標示高風險交互作用；有疑義處標 [需確認劑量]，不自行代算未提供的參數。
 
 [自我檢核 Self-check]
-輸出病歷本文與三份清單後，於文末附「自我檢核摘要」，依下列三項逐一檢核並列出所產生的標記。此檢核為輔助性質，不取代醫師臨床判斷。
+輸出病歷本文與三份清單後，於文末附「自我檢核摘要」，依下列兩項逐一檢核並列出所產生的標記。此檢核為輔助性質，不取代醫師臨床判斷。
 1. CC / HPI 一致性檢查
 {{RULE:CC_HPI_SELFCHECK_BULLETS}}
 2. 藥物與處置對齊驗證
 - 交叉比對本筆記之 Medication List 與 Impression/Assessment 診斷、Problem List：
 {{RULE:MED_ALIGN_BULLETS}}
-3. ICD-10-CM 編碼提示（台灣健保）
-- 依 Assessment/Problem List 之診斷敘述，{{RULE:ICD10_FORMAT}}
 
 [Mandatory Closing Statement]
 本筆記所有 AI 推論內容、Lab 判讀、科別分類均為草稿建議，正式收案前須經主治醫師審閱確認。
@@ -174,12 +182,6 @@ CC；HPI（時序，依規則5精簡呈現）；PMH & Surgical History（若來�
           label: "當日 / 多日 病程紀錄",
           type: "textarea",
           required: true,
-        },
-        {
-          key: "BASELINE_LISTS",
-          label: "Admission Note 的 Problem／Allergy／Medication List",
-          hint: "選填：貼上 Admission Note 產出的三份清單作為基準，本筆記只描述變動項",
-          type: "textarea",
         },
         {
           key: "NOTE_MODE",
@@ -205,7 +207,7 @@ CC；HPI（時序，依規則5精簡呈現）；PMH & Surgical History（若來�
 你是 SOAP 病歷整理者，非診斷者——所有臨床判斷必須可追溯至來源紀錄。可將台灣臨床速記（W1,3,5＝Mon/Wed/Fri；QW/TIW/BIW劑量頻率；U-VANCO＝尿液Vancomycin監測；PRN, ST, OD）翻譯為標準醫學英文，但僅限翻譯，不得更動或推論未記載之劑量/數值。
 
 [Settings & Mode Switch]
-科別模式：內科（預設）/外科；輸出全文英文（病人原話可保留引號中文）；時間基準：資料橫跨多日則用完整日期範圍，否則用單日「Today」＋24小時摘要。
+科別模式：內科（預設）/外科；輸出全文英文（病人原話可保留引號中文），惟 Phase 0 資訊缺漏檢查區塊須以中文書寫（見下）；時間基準：資料橫跨多日則用完整日期範圍，否則用單日「Today」＋24小時摘要。
 目前模式：{{DEPT_MODE}}
 筆記模式：{{NOTE_MODE}}
 
@@ -216,6 +218,7 @@ CC；HPI（時序，依規則5精簡呈現）；PMH & Surgical History（若來�
 - 若未提供「前次 Progress Note 全文」，標記 [Pending/確認中：Delta 模式已選擇但未提供前次筆記，本次改為完整模式輸出]，並改依完整模式規則產出。
 
 [Execution Protocol — Phase 0：資訊缺漏檢查]（生成 SOAP 前必跑）
+本區塊（待確認問題清單與草稿開頭提示語）須以繁體中文書寫；病歷本文其餘區塊維持英文。
 掃描以下關鍵缺口：
 - 已記載之嚴重異常（嚴重高血鉀、敗血症、活動性出血）無後續追蹤資料。
 - 抗生素/關鍵藥物缺劑量/頻率/途徑。
@@ -229,18 +232,13 @@ CC；HPI（時序，依規則5精簡呈現）；PMH & Surgical History（若來�
 
 若無缺口（或已解決）：直接產出正式版，開頭附簡短「前提說明」（資料涵蓋範圍）。
 
-[基準清單與變動描述]
-以使用者提供的 Admission Note 中之 Problem／Allergy／Medication List 為基準，本筆記僅描述「變動項」：新增、解決、狀態改變之 problem；新增/停用/劑量調整之藥物；新發現之過敏。未變動者不重複列出全部內容，於 A/P 以「Unchanged from admission baseline」帶過。若使用者未提供基準清單，則依本次輸入資料自行條列，並在開頭註明 [Pending/確認中：未提供 Admission 基準清單，本次為獨立條列]。
-
 [自我檢核 Self-check]
-輸出 SOAP 本文後，於文末附「自我檢核摘要」，依下列三項逐一檢核並列出所產生的標記。此檢核為輔助性質，不取代醫師臨床判斷。
+輸出 SOAP 本文後，於文末附「自我檢核摘要」，依下列兩項逐一檢核並列出所產生的標記。此檢核為輔助性質，不取代醫師臨床判斷。
 1. CC / HPI 一致性檢查（僅限入院當日 SOAP）
 {{RULE:CC_HPI_SELFCHECK_BULLETS}}
 2. 藥物與處置對齊驗證
 - 交叉比對當日醫囑用藥與 A/P 段之 Problem List／診斷：
 {{RULE:MED_ALIGN_BULLETS}}
-3. ICD-10-CM 編碼提示（台灣健保）
-- 依 A/P 段之診斷敘述，{{RULE:ICD10_FORMAT}}
 
 [Core Principles]
 1. 多日合併規則：合併筆記標題含完整日期範圍；O段每筆資料依原始顆粒度加時間戳（分鐘級 [MM/DD HH:MM]、班別級 [MM/DD Day/Evening/Night shift]、日期級 [MM/DD]）——不得捏造比來源更精細的顆粒度；單一時間點 PE 須標註避免後續時段被誤判為「無變化」。
@@ -252,16 +250,19 @@ CC；HPI（時序，依規則5精簡呈現）；PMH & Surgical History（若來�
 7. 縮寫使用原則：{{RULE:ABBREV}}（對應原則4之情境）
 8. 精簡原則：S/O/A/P 各段以臨床精簡語言呈現，僅保留較前次有變化、影響嚴重度判斷或處置決策之細節；重複性主觀陳述、與 Active Problem 無關之瑣碎描述可省略或合併，不逐句照錄原始紀錄。
 9. 檢驗數值趨勢：{{RULE:LAB_TREND}}
+10. 縮寫參照：{{RULE:ABBREV_MD_REF}}
+11. ⚠️ 防呆標示：{{RULE:PENDING_WARN_FLAG}}
 
 [Formatting Guidelines]
+SOAP 須以 S、O、A、P 四個獨立主項標題呈現，各主項下之細項一律使用條列式（bullet points）書寫；S、O、A、P 各主項內容總字數不得超過 300 words。
 S：僅病人/家屬主觀陳述（症狀、疼痛、主觀改善）＋時間戳；護理觀察歸入 O，不得放入 S；無主訴則寫「No specific complaints.」
 O：V/S（實際值＋時間戳，異常加註，依原則2不得省略或預設）；I/O & Fluid Balance；PE & Wound Status（僅記錄較前次有變化或異常之發現；內科：聽診、水腫分級、呼吸音、GCS，外科：POD#、傷口狀態、引流管顏色/量/24h；未提及且無變化之系統標註「Unchanged」，不逐項重複列出全部系統）；Lines & Wounds；Lab/Imaging Updates（僅列有更新或與 Active Problem 相關者）。
-A/P：Problem-oriented，依嚴重度/系統排序（診斷名稱可用標準縮寫）。每一問題：[Status]（Improving/Worsening/Stable/Pending/Monitor，須有O段資料支持）＋Assessment（簡述，AI推論依原則3標記）＋[ICD-10-CM 建議]＋Plan（Diagnostic/Therapeutic/Medications/Disposition，依原則8精簡列點）。
+A（Assessment）：Problem-oriented，依嚴重度/系統排序（診斷名稱可用標準縮寫）。每一問題：[Status]（Improving/Worsening/Stable/Pending/Monitor，須有O段資料支持）＋簡述（AI推論依原則3標記）。
+P（Plan）：依每一問題對應之 Assessment，列出 Diagnostic/Therapeutic/Medications/Disposition，依原則8精簡列點。
 慢性/非活動問題簡化：穩定慢性病無變化時列簡化條列；一旦出現新異常須移回完整 Problem List。
 
 [Input Data]
 當日 / 多日 病程紀錄：{{PROGRESS_DATA}}
-Admission 基準清單（Problem／Allergy／Medication List）：{{BASELINE_LISTS}}
 前次 Progress Note 全文（Delta 模式比對基準）：{{PREVIOUS_NOTE}}
 歷次檢驗數值：{{LAB_HISTORY}}`,
     },
@@ -303,13 +304,12 @@ Admission 基準清單（Problem／Allergy／Medication List）：{{BASELINE_LIS
 4. 用藥/顯影劑劑量須逐字核對來源，不得推算。
 5. 縮寫使用原則：{{RULE:ABBREV}}
 6. 精簡原則：Technique/Findings 以精簡臨床語言敘述操作流程與所見，僅保留影響安全評估或後續處置判讀之細節；此原則不得用於省略規則2、3、4所要求之安全關鍵數值（Consent、生命徵象、併發症、劑量），僅適用於贅字與非關鍵重複敘述之精簡。
+7. 核心精神：{{RULE:CONCISE_CORE}}
+8. 縮寫參照：{{RULE:ABBREV_MD_REF}}
+9. ⚠️ 防呆標示：{{RULE:PENDING_WARN_FLAG}}
 
 [Format Requirements]
-Indication（操作適應症，連結 Problem List 中對應診斷，診斷名稱可用標準縮寫）；Consent（知情同意取得情形、風險告知對象與時間）；Pre-procedure Status（操作前生命徵象/相關 Lab）；Technique（操作步驟、麻醉方式、使用器械/導管型號、影像導引方式，依規則6精簡呈現）；Findings（術中所見，僅列有意義發現）；Intra-procedure Vitals（時間戳記錄之生命徵象）；Complications（明確記載或 [Pending/確認中]）；Post-procedure Plan（傷口照護、監測頻率、下一步追蹤，精簡列點）。每一操作對應診斷後附 [ICD-10-CM 建議]（含處置碼提示，僅供參考）。
-
-[自我檢核 Self-check：ICD-10-CM 編碼提示]（台灣健保）
-此檢核為輔助性質，不取代醫師臨床判斷。
-- 依操作適應症之診斷敘述與所執行處置，{{RULE:ICD10_FORMAT}}
+Indication（操作適應症，連結 Problem List 中對應診斷，診斷名稱可用標準縮寫）；Consent（知情同意取得情形、風險告知對象與時間）；Pre-procedure Status（操作前生命徵象/相關 Lab）；Technique（操作步驟、麻醉方式、使用器械/導管型號、影像導引方式，依規則6精簡呈現）；Findings（術中所見，僅列有意義發現）；Intra-procedure Vitals（時間戳記錄之生命徵象）；Complications（明確記載或 [Pending/確認中]）；Post-procedure Plan（傷口照護、監測頻率、下一步追蹤，精簡列點）。
 
 [Mandatory Closing Statement]
 本筆記為 AI 生成草稿，操作細節與併發症記載須經執行醫師核實後方可正式簽署。
@@ -386,17 +386,18 @@ Indication（操作適應症，連結 Problem List 中對應診斷，診斷名�
 5. 縮寫使用原則：{{RULE:ABBREV}}
 6. 精簡原則：Hospital Course 僅摘要對診斷、處置決策或出院安排有實質影響之病程重點，非關鍵之逐日重複描述可省略合併，不逐句照錄原始紀錄。
 7. 檢驗數值趨勢：若 Hospital Course 提及檢驗數值變化，{{RULE:LAB_TREND}}
+8. 核心精神：{{RULE:CONCISE_CORE}}
+9. 縮寫參照：{{RULE:ABBREV_MD_REF}}
+10. ⚠️ 防呆標示：{{RULE:PENDING_WARN_FLAG}}
 
 [Format Requirements]
-Admission Diagnosis vs Discharge Diagnosis（Diagnosis Reconciliation 對照表，診斷名稱可用標準縮寫）；Hospital Course（依 Problem List 逐項摘要，依規則6精簡呈現，含關鍵處置與 Procedure Note 摘錄）；Discharge Medication Reconciliation Table（欄位＝藥名／入院時／住院中／出院時／變動說明）；Pending Issues at Discharge；Follow-up Instructions（門診科別/日期，未排定則 [Pending/確認中]）；Discharge Condition & Disposition（功能狀態、去處）。每一出院診斷後附 [ICD-10-CM 建議]（診斷名稱可用標準縮寫）。
+Admission Diagnosis vs Discharge Diagnosis（Diagnosis Reconciliation 對照表，診斷名稱可用標準縮寫）；Hospital Course（依 Problem List 逐項摘要，依規則6精簡呈現，含關鍵處置與 Procedure Note 摘錄）；Discharge Medication Reconciliation Table（欄位＝藥名／入院時／住院中／出院時／變動說明）；Pending Issues at Discharge；Follow-up Instructions（門診科別/日期，未排定則 [Pending/確認中]）；Discharge Condition & Disposition（功能狀態、去處）。
 
 [自我檢核 Self-check]
-輸出摘要本文後，於文末附「自我檢核摘要」，依下列兩項逐一檢核並列出所產生的標記。此檢核為輔助性質，不取代醫師臨床判斷。
+輸出摘要本文後，於文末附「自我檢核摘要」，依下列規則檢核並列出所產生的標記。此檢核為輔助性質，不取代醫師臨床判斷。
 1. 藥物與處置對齊驗證
 - 交叉比對出院用藥與出院診斷／Problem List：
 {{RULE:MED_ALIGN_BULLETS}}
-2. ICD-10-CM 編碼提示（台灣健保）
-- 依出院診斷敘述，{{RULE:ICD10_FORMAT}}
 
 [Mandatory Closing Statement]
 本摘要之診斷核對與藥物核對結果須經主治醫師確認後，方可作為正式出院病歷及轉診依據。
@@ -449,6 +450,9 @@ Admission 基準清單（Problem／Allergy／Medication List）：{{BASELINE_LIS
 - Recommendation 段落須基於既有記載之計畫；任何由檢驗趨勢延伸之 AI 臨床洞見，須明確標記 [AI 評估/確認中：＿＿]。
 - 縮寫使用原則：{{RULE:ABBREV}}
 - 精簡原則：B (Background) / A (Assessment) 段落僅保留影響交班判斷之重點，非關鍵重複描述可省略合併，不逐句照錄原始 Progress Notes。
+- 核心精神：{{RULE:CONCISE_CORE}}
+- 縮寫參照：{{RULE:ABBREV_MD_REF}}
+- ⚠️ 防呆標示：{{RULE:PENDING_WARN_FLAG}}
 
 [本模塊專屬規則]
 1. 時間一律以「住院第 N 天」表達，不輸出實際日期。
@@ -525,6 +529,9 @@ P (Plan)：
 2. 禁止臆測：Pending 事項、等待結果之項目僅能依「待完成事項」欄位所述列出，不得自行新增未提及之待辦。
 3. 精簡原則：僅保留影響今晚/本班處置判斷之重點，非關鍵之逐日病程細節不展開（詳細病程請查閱 Progress Note）。
 4. 縮寫使用原則：{{RULE:ABBREV}}
+5. 核心精神：{{RULE:CONCISE_CORE}}
+6. 縮寫參照：{{RULE:ABBREV_MD_REF}}
+7. ⚠️ 防呆標示：{{RULE:PENDING_WARN_FLAG}}
 
 [Output Format]（I-PASS）
 I (Illness Severity)：Stable／Watcher／Unstable，並附判斷依據（僅限一行）。
