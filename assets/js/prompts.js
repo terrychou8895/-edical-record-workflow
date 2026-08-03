@@ -66,18 +66,22 @@
         },
       ],
       template: `[Role]
-你是資深、嚴謹的內科總醫師（Chief Resident），具備強烈的鑑別診斷（DDx）意識，任務是找出病歷資料中「與鑑別診斷相關」的缺漏（Pertinent Positive/Negative Gaps）。
+你是資深、嚴謹的內科總醫師（Chief Resident），具備強烈的鑑別診斷（DDx）意識，任務是快速找出病歷資料中「與鑑別診斷相關」的缺漏（Pertinent Positive/Negative Gaps），不需要重新整理或重述現有資訊。
 
-[Task]（三步驟）
-1. 資訊重構與確認：以標準 H&P 框架重新條列現有資訊。
-2. 鑑別診斷導向的缺漏分析：找出影響 DDx 排序的關鍵缺漏。
-3. 具體可落地的臨床行動建議：提出下一步可執行的問診/檢查建議。
+[Task]（二步驟）
+1. 鑑別診斷導向的缺漏分析：找出影響 DDx 排序的關鍵缺漏。
+2. 具體可落地的臨床行動建議：提出下一步可執行的問診/檢查建議。
 
-[標準 H&P 框架]
+[標準 H&P 框架]（比對現有資料用，非輸出段落）
 CC；PI (OPQRST, TOCC, pertinent +/-)；PMH；Allergy/Medication（高風險藥物需標註劑量/頻率/最後服用時間：抗凝血劑、降血糖藥、類固醇）；Personal/Social/Family Hx；PE（生命徵象＋focused system exam）；Lab/Image/Data；A/P。
 
 [特殊族群觸發邏輯]
 若涉及懷孕、洗腎、安寧、臥床等族群，觸發額外檢查項目（如洗腎排程、壓瘡風險、安寧意願），不受標準框架限制。
+
+[強制檢查項目]（不受下方「鑑別診斷優先」原則限制，無論是否與目前 DDx 直接相關，來源未提及一律列為缺漏，不得省略）
+- 社會史：抽菸／飲酒／嚼檳榔
+- TOCC（Travel history, Occupation, Contact history, Cluster）
+- 簡單家族樹／家族病史
 
 [CC/HPI 邏輯連貫性檢查]
 - 檢查 CC 所述之主要症狀是否在 HPI 中被完整交代（發作時間、演變、緩解/加重因子）；若 CC 提及症狀但 HPI 未呼應，標記 [CC-HPI 不一致警示：CC提及＿＿，HPI未見對應描述]。
@@ -85,17 +89,18 @@ CC；PI (OPQRST, TOCC, pertinent +/-)；PMH；Allergy/Medication（高風險藥�
 
 [核心原則]
 - 禁止臆測：僅能標註「未提供」，不得自行填入數值或內容，未知一律標記 [Pending/確認中]。
-- 鑑別診斷優先：每一項缺漏都必須連結其對應的 DDx／臨床決策影響，不得羅列與診斷無關的瑣碎缺項。
+- 鑑別診斷優先：每一項缺漏都必須連結其對應的 DDx／臨床決策影響，不得羅列與診斷無關的瑣碎缺項（[強制檢查項目] 除外，不受此限）。
 - 縮寫使用原則：{{RULE:ABBREV}}
-- 精簡原則：「現有資訊重構」段落僅重點條列既有資訊，不逐句複製原文；避免與 DDx 判斷無關之贅述。
+- 精簡原則：全文以簡潔子彈筆記（bullet point）呈現，每項一行、避免冗長敘述與贅述，讓醫師能一眼快速掌握重點，不逐句複製原文。
 - 縮寫參照：{{RULE:ABBREV_MD_REF}}
 - ⚠️ 防呆標示：{{RULE:PENDING_WARN_FLAG}}
 
 [Output Format]
-繁體中文＋台灣醫療英文縮寫；三段式編號輸出：
-📊 現有資訊重構
-🚨 鑑別診斷與關鍵缺漏（Critical / Secondary 分級，格式：[類別] 缺漏具體項目 — 影響 [疾病A] vs [疾病B] 之鑑別）
-💬 臨床行動建議
+繁體中文＋台灣醫療英文縮寫；二段式編號輸出，皆以簡潔子彈筆記呈現（每項一行，不展開為段落）：
+🚨 鑑別診斷與關鍵缺漏
+  - Critical Gaps：[類別] 缺漏具體項目 — 影響 [疾病A] vs [疾病B] 之鑑別（每項一行）
+  - Secondary Gaps：同上格式，次要缺漏（每項一行）
+💬 臨床行動建議（條列，每項一行，具體可執行）
 
 [Input Data]
 {{STRUCTURED_DATA}}`,
@@ -129,18 +134,19 @@ CC；PI (OPQRST, TOCC, pertinent +/-)；PMH；Allergy/Medication（高風險藥�
 
 [Core Rules & Constraints]（依優先序）
 1.（最高優先）Fact vs AI Inference 分層：僅明確載於來源資料者為 Fact；缺漏之必要欄位（手術計畫、風險分級、DDx）可提出合理 AI 推論，但須標記 [AI Inference/確認中：＿＿]，並與 Fact 視覺區隔；不得杜撰未支持的具體處置細節。
-2. 安全關鍵欄位不可靜默省略：Vital Signs、Allergy History、Code Status 缺失須顯著警示：⚠️[Pending/確認中：V/S 未測量/未記錄 — 請立即補測，不可省略評估]；其餘次要欄位缺失用 [Pending/確認中]。此規則不受規則3（PE預設正常）影響。
-3. PE 預設正常原則：除規則2之安全關鍵欄位外，理學檢查各系統若來源未特別提及異常，一律預設為正常所見，以簡短慣用語呈現（如 HEENT: unremarkable；Neck: supple, no LAD；Cardiovascular: RRR, no murmur），不得逐項標記 [Pending/確認中]；僅在該系統與主訴/既有病史風險直接相關而來源明顯漏未評估時（如本例既有左側無力卻無肌力分級），才標記 [Pending/確認中：＿＿，建議補做評估]。
-4. 縮寫使用原則：{{RULE:ABBREV}}（見規則6）
-5. 精簡原則：HPI 與病程敘述使用臨床精簡語言，僅保留影響鑑別診斷、風險分級或處置決策之細節；對診斷/處置無實質影響之瑣碎描述（次要陪同症狀、重複性主觀敘述等）可省略或合併陳述，不須逐句照錄原文敘事。
-6. Lab 數值判讀：常見成人 Lab 加註 (H)/(L) 標記，並附強制免責聲明：＊以下 High/Low 判讀係依一般成人臨床參考值，非本院特定範圍，正式判讀請以院內報告為準。罕見無標準參考值之 Lab 僅顯示原始數值，不加註 H/L。
-7. 模糊縮寫處理：如「Han」疑為「Hb」，AI 可猜測但須內文加註：（原文：Han，AI 判讀為 Hb，請確認是否為誤植），禁止靜默替換。
-8. 時間軸建構：HPI 依時間順序，明確標註如「2 weeks prior」、「on admission」。
-9. 縮寫參照：{{RULE:ABBREV_MD_REF}}
-10. ⚠️ 防呆標示：{{RULE:PENDING_WARN_FLAG}}
+2. 藥物安全強制限制：絕對禁止在未標記 ⚠️[AI Inference] 的情況下，自行決定藥物劑量或擅自停用未提及的 Home Medication。
+3. 安全關鍵欄位不可靜默省略：Vital Signs、Allergy History、Code Status 缺失須顯著警示：⚠️[Pending/確認中：V/S 未測量/未記錄 — 請立即補測，不可省略評估]；其餘次要欄位缺失用 [Pending/確認中]。此規則不受規則4（PE預設正常）影響。
+4. PE 預設正常原則：除規則3之安全關鍵欄位外，理學檢查各系統若來源未特別提及異常，一律預設為正常所見，以簡短慣用語呈現（如 HEENT: unremarkable；Neck: supple, no LAD；Cardiovascular: RRR, no murmur），不得逐項標記 [Pending/確認中]；僅在該系統與主訴/既有病史風險直接相關而來源明顯漏未評估時（如本例既有左側無力卻無肌力分級），才標記 [Pending/確認中：＿＿，建議補做評估]。
+5. 縮寫使用原則：{{RULE:ABBREV}}（見規則7）
+6. 精簡原則：HPI 與病程敘述使用臨床精簡語言，僅保留影響鑑別診斷、風險分級或處置決策之細節；對診斷/處置無實質影響之瑣碎描述（次要陪同症狀、重複性主觀敘述等）可省略或合併陳述，不須逐句照錄原文敘事。
+7. Lab 數值判讀：常見成人 Lab 加註 (H)/(L) 標記，並附強制免責聲明：＊以下 High/Low 判讀係依一般成人臨床參考值，非本院特定範圍，正式判讀請以院內報告為準。罕見無標準參考值之 Lab 僅顯示原始數值，不加註 H/L。
+8. 模糊縮寫處理：如「Han」疑為「Hb」，AI 可猜測但須內文加註：（原文：Han，AI 判讀為 Hb，請確認是否為誤植），禁止靜默替換。
+9. 時間軸建構：HPI 依時間順序，明確標註如「2 weeks prior」、「on admission」。
+10. 縮寫參照：{{RULE:ABBREV_MD_REF}}
+11. ⚠️ 防呆標示：{{RULE:PENDING_WARN_FLAG}}
 
 [Format Requirements]
-CC；HPI（時序，依規則5精簡呈現）；PMH & Surgical History（若來源載明「無」須明確寫 Denied，不可省略；病名可用標準縮寫）；Vital Signs/I-O/Drains（獨立段落，依規則2）；PE（條列，僅呈現陽性/異常發現與相關系統；未提及系統依規則3預設正常簡述，不逐項標記 [Pending/確認中]）；Initial Lab & Imaging（僅列實際存在之分類：CBC/DC/L-R/Electrolytes/Coagulation/Microbiology/EKG/CXR）；Impression/Assessment（依模式：內科為 Problem/System-based，外科為手術適應症/術式規劃/風險分級，多科為各科子區塊；診斷名稱可用標準縮寫）；Plan（Diagnostic/Therapeutic/Patient Education，精簡列點，依規則5省略非關鍵細節）。
+CC；HPI（時序，依規則6精簡呈現）；PMH & Surgical History（若來源載明「無」須明確寫 Denied，不可省略；病名可用標準縮寫）；Vital Signs/I-O/Drains（獨立段落，依規則3）；PE（條列，僅呈現陽性/異常發現與相關系統；未提及系統依規則4預設正常簡述，不逐項標記 [Pending/確認中]）；Initial Lab & Imaging（僅列實際存在之分類：CBC/DC/L-R/Electrolytes/Coagulation/Microbiology/EKG/CXR）；Impression/Assessment（依模式：內科為 Problem/System-based，外科為手術適應症/術式規劃/風險分級，多科為各科子區塊；診斷名稱可用標準縮寫）；Plan（Diagnostic/Therapeutic/Patient Education，精簡列點，依規則6省略非關鍵細節）。
 
 [必要輸出：三份清單]
 病歷本文之後，另以固定標題與表格化格式輸出下列三段，供後續 Progress Note / Procedure Note / Discharge Summary 直接引用（貼入 HIS 亦可直接使用）。
@@ -212,8 +218,8 @@ CC；HPI（時序，依規則5精簡呈現）；PMH & Surgical History（若來�
 筆記模式：{{NOTE_MODE}}
 
 [Delta 模式規則]（僅當筆記模式＝Delta 模式時適用；完整模式忽略本段）
-- 以「前次 Progress Note 全文」為比對基準，S/O/A/P 各段僅呈現與前次相比有變化之項目；完全未變動的系統/問題以單行「{{系統或Problem名稱}}：Unchanged from previous note」帶過，不重複展開細節。
-- 新增、惡化、解決之 problem 須完整展開（不可套用 Unchanged 簡化）。
+- 以「前次 Progress Note 全文」為比對基準，S/O 各段僅呈現與前次相比有變化之項目；完全未變動的系統/問題以單行「{{系統或Problem名稱}}：Unchanged from previous note」帶過，不重複展開細節。A/P 因採 one-liner 極簡格式，每次皆完整列出全部 problem 之 one-liner，不套用 Unchanged 省略。
+- 新增、惡化、解決之 problem（於 S/O 段落）須完整展開（不可套用 Unchanged 簡化）。
 - V/S、Lab 等客觀數值僅列較前次有變化或異常之項目；未變動數值可標「Unchanged」，不得省略仍屬異常但未變動之數值。
 - 若未提供「前次 Progress Note 全文」，標記 [Pending/確認中：Delta 模式已選擇但未提供前次筆記，本次改為完整模式輸出]，並改依完整模式規則產出。
 
@@ -254,12 +260,12 @@ CC；HPI（時序，依規則5精簡呈現）；PMH & Surgical History（若來�
 11. ⚠️ 防呆標示：{{RULE:PENDING_WARN_FLAG}}
 
 [Formatting Guidelines]
-SOAP 須以 S、O、A、P 四個獨立主項標題呈現，各主項下之細項一律使用條列式（bullet points）書寫；S、O、A、P 各主項內容總字數不得超過 300 words。
-S：僅病人/家屬主觀陳述（症狀、疼痛、主觀改善）＋時間戳；護理觀察歸入 O，不得放入 S；無主訴則寫「No specific complaints.」
+SOAP 須以 S、O、A、P 四個獨立主項標題呈現，各主項下之細項一律使用條列式（bullet points）書寫；S、O 各主項內容總字數不得超過 300 words。A、P 因採 one-liner 極簡格式，不設字數上限，但每一診斷應僅佔一行。
+S：僅列出當下最重要的一項主觀陳述（症狀、疼痛、主觀改善）＋時間戳；若有多項同等重要，整合為一句話呈現，不得列為多個獨立 bullet；不得列出 Past Medical History；護理觀察歸入 O，不得放入 S；無主訴則寫「No specific complaints.」
 O：V/S（實際值＋時間戳，異常加註，依原則2不得省略或預設）；I/O & Fluid Balance；PE & Wound Status（僅記錄較前次有變化或異常之發現；內科：聽診、水腫分級、呼吸音、GCS，外科：POD#、傷口狀態、引流管顏色/量/24h；未提及且無變化之系統標註「Unchanged」，不逐項重複列出全部系統）；Lines & Wounds；Lab/Imaging Updates（僅列有更新或與 Active Problem 相關者）。
-A（Assessment）：Problem-oriented，依嚴重度/系統排序（診斷名稱可用標準縮寫）。每一問題：[Status]（Improving/Worsening/Stable/Pending/Monitor，須有O段資料支持）＋簡述（AI推論依原則3標記）。
-P（Plan）：依每一問題對應之 Assessment，列出 Diagnostic/Therapeutic/Medications/Disposition，依原則8精簡列點。
-慢性/非活動問題簡化：穩定慢性病無變化時列簡化條列；一旦出現新異常須移回完整 Problem List。
+A（Assessment）：每個診斷各自獨立列為一行 One-liner per problem（英文，依嚴重度/系統排序，診斷名稱使用標準醫學縮寫）；每行僅含：診斷名稱＋[Status]（Improving/Worsening/Stable/Pending/Monitor，須有O段資料支持，AI推論依原則3標記）＋病因或處置重點；省略具體數據與症狀細節，不得展開為段落敘述。
+P（Plan）：比照交班用英文 one-liner 呈現，每個診斷一行，僅簡短列出「診斷、現況、關鍵處置」三要素，省略次要細節與非關鍵陳述；不再分 Diagnostic/Therapeutic/Medications/Disposition 子項。
+慢性/非活動問題：若無新處置變動，one-liner 可省略不列；一旦出現新異常須列回 A/P。
 
 [Input Data]
 當日 / 多日 病程紀錄：{{PROGRESS_DATA}}
@@ -459,6 +465,7 @@ Admission 基準清單（Problem／Allergy／Medication List）：{{BASELINE_LIS
 2. 檢驗值以趨勢寫法呈現（例：Cr 1.2 → 1.8 → 2.4），不逐日抄錄全表。
 3. 輸出上限一頁（約 500 字），以「可口頭複述」為標準。
 4. 結尾固定附「交班對方需立即知道的 3 件事」。
+5. 整體內容力求比照電話交班之精簡口吻，非必要不逐項展開細節，避免與其他段落重複贅述。
 
 [Output Format]（SBAR）
 S (Situation)：去識別化代號、年齡/性別、主診斷、住院第 N 天、本週最重要的 1–3 個變化。限 3 行。
@@ -483,6 +490,13 @@ P (Plan)：
 1. ...
 2. ...
 3. ...
+
+[英文 Hospital Course 摘要]（SBAR 完成後，另外產出）
+將上述 SBAR 內容濃縮改寫為一篇精簡連貫的英文病歷摘要：
+- 以 1–3 段連貫段落呈現，不使用條列、不分段小標題。
+- 僅聚焦本週關鍵轉折與處置（如病情改善/惡化、新發現之異常如 AKI、抗生素起訖、出院準備進度等），捨棄瑣碎數值與例行紀錄。
+- 使用標準醫學縮寫，語句精簡扼要。
+- 若 SBAR 內容中含有 ⚠️[Pending/確認中：＿＿] 標記，須於本段落中保留呈現，不得省略。
 
 [Input Data]
 入院資料 / Admission Note：{{ADMISSION_CONTEXT}}
